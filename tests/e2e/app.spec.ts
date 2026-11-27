@@ -37,6 +37,49 @@ test('private route returns anonymous visitors to login', async ({ page }) => {
 test.describe('seeded emulator workflows', () => {
   test.setTimeout(90000);
   test.skip(process.env.TEST_EMULATORS !== '1', 'Requires seeded Firebase emulators.');
+  test('registration needs no email confirmation and never returns to the form', async ({
+    page,
+  }) => {
+    await page.goto('/#/register');
+    await page.getByLabel('Ime', { exact: true }).fill('Novi');
+    await page.getByLabel('Prezime', { exact: true }).fill('Student');
+    await page
+      .getByLabel('E-pošta', { exact: true })
+      .fill(`registration-${Date.now()}@example.test`);
+    await page.getByLabel('Lozinka', { exact: true }).fill('EmulatorOnly!2026');
+    await page.getByRole('button', { name: 'Kreiraj račun' }).click();
+    await expect(page.getByRole('heading', { name: 'Vaš račun čeka odobrenje' })).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(page.getByRole('button', { name: 'Pošalji potvrdu e-pošte' })).toHaveCount(0);
+    await expect(page.getByLabel('Ime', { exact: true })).toHaveCount(0);
+  });
+  test('profile creation failure preserves registration details for retry', async ({ page }) => {
+    let failed = false;
+    await page.route('**/europe-west1/createProfile', async (route) => {
+      if (route.request().method() === 'POST' && !failed) {
+        failed = true;
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({ error: { status: 'UNAVAILABLE', message: 'Test interruption' } }),
+        });
+      } else await route.continue();
+    });
+    await page.goto('/#/register');
+    await page.getByLabel('Ime', { exact: true }).fill('Sačuvano');
+    await page.getByLabel('Prezime', { exact: true }).fill('Prezime');
+    await page.getByLabel('E-pošta', { exact: true }).fill(`retry-${Date.now()}@example.test`);
+    await page.getByLabel('Lozinka', { exact: true }).fill('EmulatorOnly!2026');
+    await page.getByRole('button', { name: 'Kreiraj račun' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Račun je izrađen. Profil trenutačno nije dostupan.' }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Ime', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Pokušaj ponovno', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Vaš račun čeka odobrenje' })).toBeVisible();
+  });
   test('approved student can learn, use the studio and change theme', async ({ page }) => {
     await page.goto('/#/login');
     await page.getByLabel('E-pošta', { exact: true }).fill('student@example.test');
@@ -58,19 +101,17 @@ test.describe('seeded emulator workflows', () => {
     ).toBeVisible();
     await page.goto('/#/studio');
     await expect(page.getByRole('heading', { name: '3D studio' })).toBeVisible();
-    await page
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'triangle.stl',
-        mimeType: 'application/octet-stream',
-        buffer: Buffer.from(
-          'solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid t',
-        ),
-      });
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'triangle.stl',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from(
+        'solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid t',
+      ),
+    });
     await expect(page.getByText(/3 vrhova/)).toBeVisible();
     await page.screenshot({ path: 'test-results/studio.png', fullPage: true });
     await page.goto('/#/settings');
-    await page.getByLabel('Tema', { exact: true }).selectOption('dark');
+    await page.getByRole('combobox', { name: 'Tema', exact: true }).selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.goto('/#/materials');
     await page.screenshot({ path: 'test-results/materials-dark.png', fullPage: true });
@@ -107,7 +148,7 @@ test.describe('seeded emulator workflows', () => {
     await page.getByRole('button', { name: 'Spremi sadržaj' }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Testna obavijest iz emulatora' }),
+      page.getByRole('heading', { name: 'Testna obavijest iz emulatora' }).last(),
     ).toBeVisible();
   });
 });

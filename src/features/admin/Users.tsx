@@ -32,7 +32,7 @@ export default function Users() {
     <>
       <PageHeading
         title="Korisnici i odobrenja"
-        subtitle="Pristup zahtijeva potvrđenu e-poštu i vaše odobrenje."
+        subtitle="Pristup zahtijeva vaše odobrenje. Potvrda e-pošte nije potrebna."
       />
       <div className="filters">
         <label>

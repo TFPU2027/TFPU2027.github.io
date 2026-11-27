@@ -1,4 +1,3 @@
-import { sendEmailVerification } from 'firebase/auth';
 import { useAuth } from '../../app/AuthProvider';
 import { Button } from '../../components/ui/button';
 import { useAction } from '../../hooks/useAction';
@@ -6,7 +5,8 @@ import { ActionStatus } from '../../components/ActionStatus';
 import { call } from '../../services/api';
 import { Box } from 'lucide-react';
 export default function AccountGate() {
-  const { user, profile, refresh, logout, error } = useAuth();
+  const { user, profile, refresh, logout, error, registrationError, retryRegistration } = useAuth();
+  const profileError = error || registrationError;
   const action = useAction();
   const status = profile?.status;
   return (
@@ -14,22 +14,36 @@ export default function AccountGate() {
       <Box size={32} />
       <h1>
         {!profile
-          ? 'Dovršite registraciju'
+          ? profileError
+            ? 'Račun je izrađen. Profil trenutačno nije dostupan.'
+            : 'Dovršite profil računa'
           : status === 'rejected'
             ? 'Zahtjev nije odobren'
             : status === 'suspended'
               ? 'Račun je privremeno obustavljen'
-              : !user?.emailVerified
-                ? 'Potvrdite svoju e-poštu'
-                : 'Vaš račun čeka odobrenje'}
+              : 'Vaš račun čeka odobrenje'}
       </h1>
       <p>
         {status === 'rejected' || status === 'suspended'
           ? 'Za dodatne informacije obratite se administratoru kolegija.'
-          : 'Nakon potvrde e-pošte i odobrenja administratora moći ćete pristupiti nastavnim materijalima.'}
+          : 'Nakon odobrenja administratora moći ćete pristupiti nastavnim materijalima. Potvrda e-pošte nije potrebna.'}
       </p>
-      {error && <p className="error-text">{error}</p>}
-      {!profile && (
+      {profileError && (
+        <div role="alert" className="notice error">
+          <p>{profileError}</p>
+          <p>
+            Ne trebate ponovno stvarati račun. Administrator treba provjeriti jesu li Firebase
+            pravila i funkcije objavljeni za ovaj projekt.
+          </p>
+          <Button
+            disabled={action.busy}
+            onClick={() => void action.run(retryRegistration, 'Profil je ponovno provjeren.')}
+          >
+            Pokušaj ponovno
+          </Button>
+        </div>
+      )}
+      {!profile && !profileError && (
         <form
           className="stack"
           onSubmit={(e) => {
@@ -42,18 +56,27 @@ export default function AccountGate() {
                 studentId: f.get('studentId'),
                 program: f.get('program'),
               });
-              if (user && !user.emailVerified) await sendEmailVerification(user);
               await refresh();
-            }, 'Profil je izrađen. Provjerite e-poštu.');
+            }, 'Profil je izrađen i čeka odobrenje administratora.');
           }}
         >
           <label>
             Ime
-            <input name="firstName" required maxLength={80} />
+            <input
+              name="firstName"
+              required
+              maxLength={80}
+              defaultValue={user?.displayName?.split(' ')[0] || ''}
+            />
           </label>
           <label>
             Prezime
-            <input name="lastName" required maxLength={80} />
+            <input
+              name="lastName"
+              required
+              maxLength={80}
+              defaultValue={user?.displayName?.split(' ').slice(1).join(' ') || ''}
+            />
           </label>
           <label>
             JMBAG
@@ -68,16 +91,6 @@ export default function AccountGate() {
       )}
       <ActionStatus {...action} />
       <div className="stack">
-        {user && !user.emailVerified && (
-          <Button
-            disabled={action.busy}
-            onClick={() =>
-              void action.run(() => sendEmailVerification(user), 'Poruka za potvrdu je poslana.')
-            }
-          >
-            Pošalji potvrdu e-pošte
-          </Button>
-        )}
         <Button
           variant="outline"
           disabled={action.busy}

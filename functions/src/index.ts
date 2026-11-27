@@ -91,8 +91,6 @@ export const manageUser = onCall(options, async (r) => {
     r.data,
   );
   const identity = await getAuth().getUser(input.uid);
-  if (input.status === 'approved' && !identity.emailVerified)
-    throw new HttpsError('failed-precondition', 'Korisnik mora potvrditi e-poštu.');
   for (const id of input.courseIds)
     if (!(await db.doc(`courses/${id}`).get()).exists)
       throw new HttpsError('invalid-argument', 'Kolegij ne postoji.');
@@ -329,7 +327,7 @@ export const listCourseStudents = onCall(options, async (r) => {
     .where('courseIds', 'array-contains', input.courseId)
     .orderBy('__name__')
     .limit(50);
-  if(input.after)query=query.startAfter(input.after);
+  if (input.after) query = query.startAfter(input.after);
   const rows = await query.get();
   return {
     rows: rows.docs

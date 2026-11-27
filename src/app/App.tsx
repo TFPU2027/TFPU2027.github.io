@@ -25,10 +25,10 @@ const Courses = lazy(() => import('../features/admin/Courses'));
 const Import = lazy(() => import('../features/admin/Import'));
 const Audit = lazy(() => import('../features/admin/Audit'));
 function Protected() {
-  const { user, profile, loading } = useAuth();
-  if (loading) return <Loading />;
+  const { user, profile, loading, registering } = useAuth();
+  if (loading || registering) return <Loading />;
   if (!user) return <Navigate to="/login" replace />;
-  if (!user.emailVerified || !profile || profile.status !== 'approved') return <AccountGate />;
+  if (!profile || profile.status !== 'approved') return <AccountGate />;
   return <Outlet />;
 }
 function RoleGate({ admin = false }: { admin?: boolean }) {

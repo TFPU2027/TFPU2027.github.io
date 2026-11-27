@@ -7,8 +7,7 @@ export async function actor(
   staff = false,
   admin = false,
 ): Promise<Profile> {
-  if (!request.auth || !request.auth.token.email_verified)
-    throw new HttpsError('unauthenticated', 'Potvrdite e-poštu.');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Prijavite se.');
   const snap = await getFirestore().doc(`users/${request.auth.uid}`).get();
   const p = { ...snap.data(), id: request.auth.uid } as Profile;
   if (!snap.exists || p.status !== 'approved')

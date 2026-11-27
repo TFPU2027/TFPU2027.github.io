@@ -3,16 +3,10 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-} from 'firebase/auth';
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { Box, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { auth, configured, appName } from '../../config/firebase';
 import { useAuth } from '../../app/AuthProvider';
-import { call } from '../../services/api';
 import { useAction } from '../../hooks/useAction';
 import { ActionStatus } from '../../components/ActionStatus';
 import { Button } from '../../components/ui/button';
@@ -28,7 +22,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 export default function AuthPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, registering, register } = useAuth();
   const location = useLocation();
   const registerMode = location.pathname === '/register',
     reset = location.pathname === '/reset';
@@ -45,7 +39,7 @@ export default function AuthPage() {
       program: '',
     },
   });
-  if (loading) return <Loading />;
+  if (loading || registering) return <Loading />;
   if (user) return <Navigate to="/" replace />;
   const submit = form.handleSubmit(async (values) => {
     await action.run(
@@ -59,14 +53,12 @@ export default function AuthPage() {
             form.setError('password', { message: 'Koristite najmanje 12 znakova.' });
             throw new Error('validation');
           }
-          const result = await createUserWithEmailAndPassword(auth, values.email, values.password);
-          await call('createProfile', {
+          await register(values.email, values.password, {
             firstName: values.firstName,
             lastName: values.lastName,
             studentId: values.studentId,
             program: values.program,
           });
-          await sendEmailVerification(result.user);
         } else await signInWithEmailAndPassword(auth, values.email, values.password);
       },
       reset ? 'Ako račun postoji, poslana je poveznica za obnovu lozinke.' : '',
@@ -114,7 +106,7 @@ export default function AuthPage() {
           </h2>
           <p className="muted">
             {registerMode
-              ? 'Za pristup je potrebna potvrda e-pošte i odobrenje administratora.'
+              ? 'Za pristup je potrebno odobrenje administratora. Potvrda e-pošte nije potrebna.'
               : reset
                 ? 'Poslat ćemo vam poveznicu za novu lozinku.'
                 : 'Prijavite se za nastavak učenja.'}

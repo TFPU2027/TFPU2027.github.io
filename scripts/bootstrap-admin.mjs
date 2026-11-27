@@ -5,7 +5,6 @@ adminContext();
 const email = process.argv.find((a) => a.startsWith('--email='))?.slice(8);
 if (!email) throw new Error('Usage: npm run bootstrap -- --email=you@example.com [--production]');
 const user = await getAuth().getUserByEmail(email);
-if (!user.emailVerified) throw new Error('Verify the email first.');
 const db = getFirestore();
 await db.runTransaction(async (tx) => {
   const ref = db.doc(`users/${user.uid}`),

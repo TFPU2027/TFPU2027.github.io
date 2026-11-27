@@ -4,7 +4,7 @@ React + TypeScript aplikacija za TFPU / UNIPU, s Firebase backendom i GitHub Pag
 
 ## Što je implementirano
 
-- Prijava, registracija, potvrda e-pošte, obnova lozinke, sigurna odjava i zaseban prikaz za račune na čekanju, odbijene i obustavljene račune.
+- Prijava, registracija bez potvrde e-pošte, obnova lozinke, sigurna odjava i zaseban prikaz za račune na čekanju, odbijene i obustavljene račune.
 - Tri uloge, provjera upisa u kolegij, administrativna odobrenja, dodjela uloga i zaštita posljednjeg administratora.
 - Kolegiji, poglavlja, teme, vanjski materijali, napredak, obavijesti, raspored, Google Calendar / ICS izvoz i konzultacije.
 - Uređivanje sadržaja, nacrti, planirana objava, povlačenje objave, premještanje mišem i tipkovnicom.
@@ -59,7 +59,7 @@ Detaljni redoslijed nalazi se u [docs/deployment.md](docs/deployment.md). Ukratk
 1. U projektu `p3dm-c576a` uključite Authentication → Email/Password; dodajte stvarni GitHub Pages hostname u Authorized domains.
 2. Kreirajte Firestore u odgovarajućoj EU lokaciji i Storage; nemojte koristiti otvorena testna pravila. Provjerite institucionalni odabir regije i naplatu.
 3. Objavite Firestore i Storage pravila te Cloud Functions nakon svjesnog odabira billing plana. Lokacija funkcija u ovoj verziji je `europe-west1`.
-4. Kopirajte `.env.example` u `.env.local`, pokrenite aplikaciju, registrirajte vlastiti račun i potvrdite e-poštu.
+4. Kopirajte `.env.example` u `.env.local`, pokrenite aplikaciju, registrirajte vlastiti račun.
 5. Pomoću pouzdanog Admin SDK okruženja postavite prvi administratorski račun:
 
 ```powershell
@@ -71,7 +71,7 @@ npm run extract
 npm run seed -- --production
 ```
 
-Seed nadodaje samo dokumente koji nedostaju; **ne prepisuje već uređeni sadržaj**. Skripta za administratorski račun ne stvara lozinku ni Auth identitet: najprije se registrirajte i potvrdite e-poštu. Nakon bootstrapa kliknite „Osvježi status”.
+Seed nadodaje samo dokumente koji nedostaju; **ne prepisuje već uređeni sadržaj**. Skripta za administratorski račun ne stvara lozinku ni Auth identitet: najprije se registrirajte. Nakon bootstrapa kliknite „Osvježi status”.
 
 Cloud Functions i korištenje Cloud Storagea mogu zahtijevati Blaze / povezanu naplatu. U ovom radu nisu aktivirani plaćeni resursi niti izvršen deploy u produkciju. Povezivanje javne konfiguracije samo po sebi ne aktivira backend.
 

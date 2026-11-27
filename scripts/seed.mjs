@@ -85,7 +85,7 @@ if (emulator) {
         uid,
         email: `${name}@example.test`,
         password: 'EmulatorOnly!2026',
-        emailVerified: true,
+        emailVerified: false,
       });
     }
     await getAuth().setCustomUserClaims(uid, { role });

@@ -3,7 +3,7 @@ service cloud.firestore {
  match /databases/{database}/documents {
   function signed() { return request.auth != null; }
   function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-  function approved() { return signed() && request.auth.token.email_verified == true && profile().status == 'approved'; }
+  function approved() { return signed() && profile().status == 'approved'; }
   function admin() { return approved() && profile().role == 'administrator' && request.auth.token.role == 'administrator'; }
   function member(c) { return approved() && (admin() || (c in profile().courseIds && (profile().role == 'assistant' || get(/databases/$(database)/documents/courses/$(c)).data.published == true))); }
   function staff(c) { return member(c) && (admin() || (profile().role == 'assistant' && request.auth.token.role == 'assistant')); }

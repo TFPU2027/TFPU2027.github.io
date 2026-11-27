@@ -2,7 +2,7 @@ rules_version = '2';
 service firebase.storage {
  match /b/{bucket}/o {
   function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
-  function member(c) { return request.auth != null && request.auth.token.email_verified == true && profile().status == 'approved' && ((c in profile().courseIds && (profile().role == 'assistant' || firestore.get(/databases/(default)/documents/courses/$(c)).data.published == true)) || (profile().role == 'administrator' && request.auth.token.role == 'administrator')); }
+  function member(c) { return request.auth != null && profile().status == 'approved' && ((c in profile().courseIds && (profile().role == 'assistant' || firestore.get(/databases/(default)/documents/courses/$(c)).data.published == true)) || (profile().role == 'administrator' && request.auth.token.role == 'administrator')); }
   function staff(c) { return member(c) && profile().role in ['administrator','assistant'] && request.auth.token.role == profile().role; }
   function assignment(c,a) { return firestore.get(/databases/(default)/documents/courses/$(c)/content/$(a)).data; }
   match /submissions/{courseId}/{uid}/{assignmentId}/{filename} {

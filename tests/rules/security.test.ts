@@ -93,8 +93,8 @@ describe('deny-by-default course authorization', () => {
     it(`blocks ${uid} accounts`, async () => {
       await assertFails(getDoc(doc(client(uid).firestore(), 'courses/course')));
     });
-  it('requires verified email', async () => {
-    await assertFails(
+  it('allows an approved account without email verification', async () => {
+    await assertSucceeds(
       getDoc(doc(client('student', 'student', false).firestore(), 'courses/course')),
     );
   });

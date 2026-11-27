@@ -21,7 +21,7 @@ Prvo uključite Email/Password, Firestore i Storage. Dodajte GitHub hostname u A
 
 Primijenite `gcloud storage buckets update gs://p3dm-c576a.firebasestorage.app --cors-file=PUTANJA_DO_CORS_JSON`. Prije izvršavanja provjerite stvarni naziv bucketa. CORS ne mijenja Security Rules autorizaciju.
 
-Admin SDK skripte koriste Application Default Credentials; ne šaljite privatni ključ u chat ili Git. Bootstrap argument je e-pošta već verificiranog računa. Za produkcijske skripte obavezno postavite `GCLOUD_PROJECT` i `--production`. Ne ostavljajte emulator varijable u tom terminalu.
+Admin SDK skripte koriste Application Default Credentials; ne šaljite privatni ključ u chat ili Git. Bootstrap argument je e-pošta već registriranog računa (potvrda e-pošte nije potrebna). Za produkcijske skripte obavezno postavite `GCLOUD_PROJECT` i `--production`. Ne ostavljajte emulator varijable u tom terminalu.
 
 ## App Check i push
 

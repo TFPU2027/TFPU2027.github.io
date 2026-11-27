@@ -20,8 +20,9 @@ export const contentNotification = onDocumentWritten(
       let query = db
         .collection('users')
         .where('courseIds', 'array-contains', event.params.courseId)
-        .orderBy('__name__').limit(200);
-      if(after) query=query.startAfter(after);
+        .orderBy('__name__')
+        .limit(200);
+      if (after) query = query.startAfter(after);
       const page = await query.get();
       if (page.empty) break;
       const batch = db.batch();
