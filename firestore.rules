@@ -4,32 +4,111 @@ service cloud.firestore {
   function signed() { return request.auth != null; }
   function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
   function approved() { return signed() && profile().status == 'approved'; }
-  function admin() { return approved() && profile().role == 'administrator' && request.auth.token.role == 'administrator'; }
-  function member(c) { return approved() && (admin() || (c in profile().courseIds && (profile().role == 'assistant' || get(/databases/$(database)/documents/courses/$(c)).data.published == true))); }
-  function staff(c) { return member(c) && (admin() || (profile().role == 'assistant' && request.auth.token.role == 'assistant')); }
-  function visible() { return resource.data.published == true && resource.data.publishAt <= request.time.toMillis() && (resource.data.expiresAt == 0 || resource.data.expiresAt > request.time.toMillis()); }
+  function admin() { return approved() && profile().role == 'administrator'; }
+  function member(c) { return approved() && (admin() || (c in profile().courseIds && (profile().role == 'assistant' || get(/databases/$(database)/documents/courses/$(c)).data.published))); }
+  function staff(c) { return member(c) && profile().role in ['administrator','assistant']; }
+  function text(v,n) { return v is string && v.size() <= n; }
+  function url(v) { return v == '' || (text(v,2048) && v.matches('https://.*')); }
+  function visible(d) { return d.published && d.publishAt <= request.time.toMillis() && (d.expiresAt == 0 || d.expiresAt > request.time.toMillis()); }
+  function names(d) { return text(d.firstName,80) && d.firstName.size()>0 && text(d.lastName,80) && d.lastName.size()>0 && d.theme in ['light','dark','system'] && d.notifications is bool; }
   match /users/{uid} {
    allow read: if signed() && (request.auth.uid == uid || admin());
-   allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','notifications','firstName','lastName'])
-    && request.resource.data.theme in ['light','dark','system'] && request.resource.data.notifications is bool
-    && request.resource.data.firstName is string && request.resource.data.firstName.size() > 0 && request.resource.data.firstName.size() <= 80
-    && request.resource.data.lastName is string && request.resource.data.lastName.size() > 0 && request.resource.data.lastName.size() <= 80;
-   match /notifications/{id} { allow read: if signed() && request.auth.uid == uid; allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool; }
-   match /devices/{id} { allow read,delete: if signed() && request.auth.uid == uid; allow create,update: if approved() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['token']) && request.resource.data.token is string && request.resource.data.token.size() < 4096; }
+   allow create: if signed() && uid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['firstName','lastName','studentId','program','email','role','status','courseIds','theme','notifications','createdAt','updatedAt'])
+    && names(request.resource.data) && text(request.resource.data.studentId,30) && text(request.resource.data.program,150)
+    && request.resource.data.email == request.auth.token.email
+    && request.resource.data.role == 'student' && request.resource.data.status == 'pending'
+    && request.resource.data.courseIds == [] && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+   allow update: if signed() && (
+    (uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','notifications','firstName','lastName']) && names(request.resource.data))
+    || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','status','courseIds','updatedAt'])
+     && request.resource.data.role in ['student','assistant','administrator'] && request.resource.data.status in ['pending','approved','rejected','suspended']
+     && request.resource.data.courseIds is list && request.resource.data.courseIds.size() <= 20 && request.resource.data.updatedAt == request.time
+     && (resource.data.role != 'administrator' || (request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status))));
+   match /notifications/{id} {
+    allow read: if signed() && request.auth.uid == uid;
+    allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
+   }
+  }
+  function validCourse(d) {
+   return d.keys().hasOnly(['title','code','academicYear','semester','description','lecturer','lecturerEmail','lecturerConsult','assistant','assistantEmail','assistantConsult','room','schedule','deliveryMode','onlineUrl','mainDriveUrl','predavanjaDriveUrl','vjezbeDriveUrl','podcastDriveUrl','outcomes','published','updatedAt'])
+    && text(d.title,200) && d.title.size()>0 && text(d.code,10000) && text(d.academicYear,20) && text(d.semester,10000)
+    && text(d.description,10000) && text(d.lecturer,10000) && text(d.lecturerEmail,320) && text(d.lecturerConsult,10000)
+    && text(d.assistant,10000) && text(d.assistantEmail,320) && text(d.assistantConsult,10000) && text(d.room,10000) && text(d.schedule,10000)
+    && d.deliveryMode in ['onsite','online','hybrid'] && url(d.onlineUrl) && url(d.mainDriveUrl) && url(d.predavanjaDriveUrl) && url(d.vjezbeDriveUrl) && url(d.podcastDriveUrl)
+    && d.outcomes is list && d.outcomes.size()<=30 && d.published is bool && d.updatedAt == request.time;
+  }
+  function validContent(d) {
+   return d.keys().hasOnly(['kind','title','body','chapterId','topicId','url','materialType','order','published','publishAt','expiresAt','pinned','startsAt','endsAt','location','modality','deadline','maxPoints','allowLate','maxFileMB','acceptedTypes','authorId','updatedAt','createdAt'])
+    && d.kind in ['chapter','topic','material','announcement','assignment','event','model'] && text(d.title,500) && d.title.size()>0 && text(d.body,10000)
+    && text(d.chapterId,128) && text(d.topicId,128) && url(d.url) && d.order is int && d.order>=0 && d.order<=100000
+    && d.published is bool && d.publishAt is number && d.publishAt>=0 && d.expiresAt is number && d.expiresAt>=0 && d.pinned is bool
+    && text(d.startsAt,100) && text(d.endsAt,100) && text(d.location,10000) && d.modality in ['onsite','online','hybrid']
+    && d.deadline is number && d.deadline>=0 && (d.kind!='assignment' || d.deadline>0) && d.maxPoints is number && d.maxPoints>=0 && d.maxPoints<=10000
+    && d.allowLate is bool && d.updatedAt==request.time;
   }
   match /courses/{courseId} {
    allow read: if member(courseId);
-   match /content/{id} { allow read: if staff(courseId) || (member(courseId) && visible()); }
+   allow create,update: if admin() && validCourse(request.resource.data);
+   match /members/{uid} {
+    allow read: if staff(courseId);
+    allow create,update: if admin() && request.resource.data.keys().hasOnly(['firstName','lastName','studentId']) && text(request.resource.data.firstName,80) && text(request.resource.data.lastName,80) && text(request.resource.data.studentId,30);
+    allow delete: if admin();
+   }
+   match /content/{id} {
+    allow read: if staff(courseId) || (member(courseId) && visible(resource.data));
+    allow create,update: if staff(courseId) && validContent(request.resource.data);
+   }
    match /progress/{uid}/items/{itemId} {
     allow read: if member(courseId) && request.auth.uid == uid;
     allow create,update: if member(courseId) && request.auth.uid == uid && request.resource.data.keys().hasOnly(['completed','openedAt']) && request.resource.data.completed is bool && request.resource.data.openedAt == request.time;
    }
-   match /submissions/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid); }
-   match /grades/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid && resource.data.published == true); }
-   match /attendance/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid); }
-   match /roster/{id} { allow read: if admin(); }
+   function assignment(id) { return get(/databases/$(database)/documents/courses/$(courseId)/content/$(id)).data; }
+   function validSubmission(d,id) {
+    let a = assignment(d.assignmentId);
+    return member(courseId) && profile().role=='student' && d.ownerId==request.auth.uid && id==request.auth.uid+'_'+d.assignmentId
+     && d.keys().hasOnly(['ownerId','assignmentId','studentName','comment','link','reviewed','submittedAt'])
+     && text(d.studentName,161) && text(d.comment,10000) && text(d.link,2048) && d.link.matches('https://(drive|docs)[.]google[.]com/.*')
+     && d.reviewed==false && d.submittedAt==request.time && a.kind=='assignment' && visible(a) && (a.allowLate || request.time.toMillis()<=a.deadline);
+   }
+   match /submissions/{id} {
+    allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId==request.auth.uid);
+    allow create: if validSubmission(request.resource.data,id);
+    allow update: if (resource.data.reviewed==false && validSubmission(request.resource.data,id) && request.resource.data.ownerId==resource.data.ownerId && request.resource.data.assignmentId==resource.data.assignmentId)
+     || (staff(courseId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewed']) && request.resource.data.reviewed==true);
+   }
+   match /grades/{id} {
+    function validGrade(d) {
+     let s=get(/databases/$(database)/documents/courses/$(courseId)/submissions/$(id)).data;
+     let a=assignment(s.assignmentId);
+     return d.keys().hasOnly(['ownerId','assignmentId','assignmentTitle','points','maxPoints','feedback','published','updatedAt'])
+      && d.ownerId==s.ownerId && d.assignmentId==s.assignmentId && d.assignmentTitle==a.title && d.maxPoints==a.maxPoints
+      && d.points is number && d.points>=0 && d.points<=a.maxPoints && text(d.feedback,10000) && d.published is bool && d.updatedAt==request.time;
+    }
+    allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId==request.auth.uid && resource.data.published);
+    allow create,update: if staff(courseId) && validGrade(request.resource.data);
+   }
+   match /attendance/{id} {
+    allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId==request.auth.uid);
+    allow create,update: if staff(courseId) && request.resource.data.keys().hasOnly(['ownerId','eventId','eventTitle','status','note','updatedAt'])
+     && get(/databases/$(database)/documents/users/$(request.resource.data.ownerId)).data.role=='student'
+     && courseId in get(/databases/$(database)/documents/users/$(request.resource.data.ownerId)).data.courseIds
+     && assignment(request.resource.data.eventId).kind=='event' && request.resource.data.eventTitle==assignment(request.resource.data.eventId).title
+     && id==request.resource.data.ownerId+'_'+request.resource.data.eventId && request.resource.data.status in ['present','absent','excused','late'] && text(request.resource.data.note,1000) && request.resource.data.updatedAt==request.time;
+   }
+   match /roster/{id} {
+    allow read: if admin();
+    allow create,update: if admin() && request.resource.data.keys().hasOnly(['name','email','privateEmail','studentId','group','updatedAt'])
+     && text(request.resource.data.name,160) && text(request.resource.data.email,320) && text(request.resource.data.privateEmail,320) && text(request.resource.data.studentId,30) && text(request.resource.data.group,80) && request.resource.data.updatedAt==request.time;
+   }
   }
-  match /auditLogs/{id} { allow read: if admin(); }
-  match /importJobs/{id} { allow read: if admin(); }
+  match /auditLogs/{id} {
+   allow read: if admin();
+   allow create: if approved() && profile().role in ['administrator','assistant'] && request.resource.data.keys().hasOnly(['actorId','action','entity','createdAt']) && request.resource.data.actorId==request.auth.uid && text(request.resource.data.action,80) && text(request.resource.data.entity,300) && request.resource.data.createdAt==request.time;
+  }
+  match /importJobs/{id} {
+   allow read: if admin();
+   allow create: if admin() && request.resource.data.keys().hasOnly(['courseId','count','actorId','createdAt']) && text(request.resource.data.courseId,128) && request.resource.data.count is int && request.resource.data.count>0 && request.resource.data.count<=200 && request.resource.data.actorId==request.auth.uid && request.resource.data.createdAt==request.time;
+  }
  }
 }

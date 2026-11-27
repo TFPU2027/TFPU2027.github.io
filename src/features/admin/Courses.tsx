@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { courseSchema, type Course } from '../../../functions/src/domain';
+import { courseSchema, type Course } from '../../lib/domain';
 import { pageRows, call } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';

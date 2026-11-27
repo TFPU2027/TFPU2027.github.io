@@ -1,14 +1,13 @@
 # Arhitektura
 
-Frontend je statički React/Vite/TypeScript SPA s HashRouterom. GitHub Pages poslužuje samo `dist`; izvorni HTML, seedovi i studentski podaci nisu javni build resursi. Firebase Auth uspostavlja identitet, Firestore pohranjuje stanje, Storage čuva privatne priloge, a Cloud Functions izvode privilegirane mutacije.
+Vite/React/TypeScript frontend objavljuje se kao statička PWA na GitHub Pages. HashRouter radi bez rewrite poslužitelja. Service worker sprema samo statički okvir, ne privatne Firebase odgovore.
 
-AuthProvider sluša identitet i vlastiti profil; status profila provjerava se ponovno u pravilima i svakoj funkciji. AccountGate zaustavlja navigaciju prije učitavanja kolegija. ThemeProvider primjenjuje lokalnu preferenciju prije početnog rendera i sinkronizira je s profilom. TanStack Query čuva samo memorijski cache i čisti ga pri promjeni identiteta/odjavi. Firestore koristi zadani memorijski cache, bez uključene diskovne baze.
+Firebase Auth služi za email/password prijavu; Firestore za podatke. Cloud Functions, Storage, FCM i App Check Enterprise nisu dio aplikacije. Google Disk služi za datoteke putem ručno podijeljenih poveznica. 3D studio parsira lokalne datoteke bez prijenosa.
 
-CourseProvider odabire dostupni kolegij. `listContent` provjerava pristup na poslužitelju te filtrira nacrte, planirane objave i istekle objave prije vraćanja studentu. Time vrijeme uređaja ne određuje pravo čitanja. Za početni kolegij dohvaća se do 500 sadržajnih zapisa. Globalne korisničke liste i evidencije imaju stranice od 50 zapisa; uvoz je ograničen na 200 redaka. Veliki kolegiji trebaju daljnju paginaciju sadržaja i privatnih evidencija.
+`src/services/operations.ts` izvršava validirane Firestore operacije u pregledniku. Zod validacija pomaže korisniku, dok `firestore.rules` provodi autorizaciju i validaciju na poslužitelju. `src/lib/domain.ts` sadrži zajedničke tipove. Uloga i status čitaju se iz Firestore profila, bez custom claims.
 
-Zod ugovori su u `functions/src/domain.ts`; frontend ih uvozi kao čisti modul bez Admin SDK-a. Poslužiteljski ulazi su strict objekti. React renderira običan tekst, bez `dangerouslySetInnerHTML`. Vanjski URL-ovi moraju biti HTTPS.
+Registracija: Auth račun → transakcijski createProfile → pending student → odobrenje administratora. Za stari Auth račun bez profila postoji obrazac dovršavanja profila. Prvi administrator postavlja se u Firebase konzoli. Asistenti imaju pristup samo dodijeljenim kolegijima.
 
-3D preglednik koristi R3F/Three/Drei. Renderiranje je na zahtjev, s ograničenim pixel ratio; dekoracija se ne vrti kontinuirano. Lokalni modeli ne idu na mrežu. Loader odbija vanjske GLTF resurse. Ograničenje datoteke je 50 MB, ali složeni modeli i dalje mogu trošiti znatnu memoriju.
+Objavljeni sadržaj studentima se dohvaća upitima s vremenskim ograničenjima. Radi usporedbe sa serverskim vremenom koristi se sigurnosna margina: objava može kasniti približno jednu sekundu plus interval osvježavanja, a sadržaj s istekom uklanja se do minute ranije. Sat uređaja treba biti ispravan. Nema pozadinskog schedulera.
 
-Motion i dodatni alati instalirani su za daljnji razvoj; dekorativne animacije i administrativni grafikoni nisu dodani bez potrebe. API mutacije nikad ne prikazuju uspjeh prije serverske potvrde.
-
+Uvoz izvornih podataka i opcionalni bootstrap izvršavaju se lokalnim Admin SDK skriptama. Nisu Cloud Functions. Autentikacijske tajne i izvorni podaci ne ulaze u frontend bundle.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCourse } from '../../hooks/useCourse';
 import { useAuth } from '../../app/AuthProvider';
-import { privateRows, call, downloadPrivate, type Row } from '../../services/api';
+import { privateRows, call, type Row } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
 import { Empty, Loading, ErrorNotice } from '../../components/Feedback';
 import { errorMessage } from '../../lib/errors';
@@ -60,15 +60,11 @@ export default function Review() {
           <>
             <p>{selected.studentName}</p>
             <p className="prose">{selected.comment}</p>
-            {(selected.files as { path: string; name: string }[]).map((f) => (
-              <Button
-                variant="outline"
-                key={f.path}
-                onClick={() => void action.run(() => downloadPrivate(f.path, f.name), '')}
-              >
-                {f.name} ↓
-              </Button>
-            ))}
+            {selected.link && (
+              <a href={selected.link} target="_blank" rel="noreferrer">
+                Otvori rad na Google Disku ↗
+              </a>
+            )}
             <form
               key={selected.id}
               className="stack"

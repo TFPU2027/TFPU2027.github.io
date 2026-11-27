@@ -6,22 +6,19 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "workspaces": [
-    "functions"
-  ],
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "typecheck": "tsc --noEmit && npm run build -w functions",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write src functions/src tests *.json *.ts *.mjs docs README.md",
+    "format": "prettier --write src tests *.json *.ts *.mjs docs README.md",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:rules": "firebase emulators:exec --project demo-p3dm --only firestore,storage \"vitest run --config vitest.rules.config.ts\"",
-    "emulators": "npm run build -w functions && firebase emulators:start --project demo-p3dm",
+    "test:rules": "firebase emulators:exec --project demo-p3dm --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "emulators": "firebase emulators:start --project demo-p3dm",
     "extract": "node scripts/extract-reference.mjs",
-    "seed": "node scripts/seed.mjs",
+    "seed": "tsx scripts/seed.mjs",
     "bootstrap": "node scripts/bootstrap-admin.mjs"
   },
   "dependencies": {
@@ -80,7 +77,9 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "firebase-admin": "^13.0.0",
+    "tsx": "^4.20.0"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.3"

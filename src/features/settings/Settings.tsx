@@ -1,10 +1,8 @@
-import { enablePush, disablePush } from '../../services/push';
 import { useEffect, useState } from 'react';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useTheme } from '../../app/ThemeProvider';
 import { useAuth } from '../../app/AuthProvider';
 import { auth } from '../../config/firebase';
-import { savePreferences } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';
 import { useAction } from '../../hooks/useAction';
@@ -46,52 +44,6 @@ export default function Settings() {
             <option value="system">Sustav</option>
           </select>
         </label>
-      </section>
-      <section className="setting-row">
-        <div>
-          <h2>Obavijesti</h2>
-          <p>Postavka obavijesti o kolegiju.</p>
-        </div>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={profile?.notifications ?? true}
-            onChange={(e) =>
-              void action.run(() =>
-                savePreferences(profile!.id, { notifications: e.target.checked }),
-              )
-            }
-          />
-          Uključene
-        </label>
-      </section>
-      <section className="setting-row">
-        <div>
-          <h2>Push obavijesti</h2>
-          <p>
-            Uključite obavijesti za ovaj preglednik. Sadržaj ocjena neće se prikazivati na
-            zaključanom zaslonu.
-          </p>
-        </div>
-        <div className="inline-actions">
-          <Button
-            variant="outline"
-            disabled={!import.meta.env.VITE_FIREBASE_VAPID_KEY || action.busy}
-            onClick={() =>
-              void action.run(() => enablePush(profile!.id), 'Push obavijesti su uključene.')
-            }
-          >
-            Uključi
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              void action.run(() => disablePush(profile!.id), 'Push obavijesti su isključene.')
-            }
-          >
-            Isključi
-          </Button>
-        </div>
       </section>
       <section className="setting-row">
         <div>

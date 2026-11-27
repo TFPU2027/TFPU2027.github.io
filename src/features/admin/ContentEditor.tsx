@@ -17,7 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ArrowUp, ArrowDown, Plus } from 'lucide-react';
 import { useCourse } from '../../hooks/useCourse';
-import { contentSchema, type Content, type ContentInput } from '../../../functions/src/domain';
+import { contentSchema, type Content, type ContentInput } from '../../lib/domain';
 import { call } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';
@@ -195,13 +195,6 @@ export default function ContentEditor() {
               deadline: dt('deadline'),
               maxPoints: Number(f.get('maxPoints') || 100),
               allowLate: f.get('allowLate') === 'on',
-              maxFileMB: Number(f.get('maxFileMB') || 20),
-              acceptedTypes:
-                kind === 'assignment'
-                  ? str('acceptedTypes')
-                      .split(',')
-                      .map((v) => v.trim().toLowerCase())
-                  : ['pdf', 'stl', 'obj', 'glb'],
             };
             const parsed = contentSchema.safeParse(candidate);
             if (!parsed.success) {
@@ -340,24 +333,11 @@ export default function ContentEditor() {
                     defaultValue={edit?.maxPoints ?? 100}
                   />
                 </label>
-                <label>
-                  Veličina datoteke (MB)
-                  <input
-                    name="maxFileMB"
-                    type="number"
-                    min={1}
-                    max={50}
-                    defaultValue={edit?.maxFileMB ?? 20}
-                  />
-                </label>
               </div>
-              <label>
-                Formati, odvojeni zarezom
-                <input
-                  name="acceptedTypes"
-                  defaultValue={edit?.acceptedTypes.join(', ') || 'pdf, stl, obj, glb'}
-                />
-              </label>
+              <p>
+                Studenti predaju poveznicu na Google Disk. Upute o formatima napišite u opisu
+                zadatka.
+              </p>
               <label className="checkbox">
                 <input type="checkbox" name="allowLate" defaultChecked={edit?.allowLate} />
                 Dopusti zakašnjele predaje

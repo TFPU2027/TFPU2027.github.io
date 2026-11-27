@@ -54,30 +54,15 @@ test.describe('seeded emulator workflows', () => {
     await expect(page.getByRole('button', { name: 'Pošalji potvrdu e-pošte' })).toHaveCount(0);
     await expect(page.getByLabel('Ime', { exact: true })).toHaveCount(0);
   });
-  test('profile creation failure preserves registration details for retry', async ({ page }) => {
-    let failed = false;
-    await page.route('**/europe-west1/createProfile', async (route) => {
-      if (route.request().method() === 'POST' && !failed) {
-        failed = true;
-        await route.fulfill({
-          status: 503,
-          contentType: 'application/json',
-          headers: { 'access-control-allow-origin': '*' },
-          body: JSON.stringify({ error: { status: 'UNAVAILABLE', message: 'Test interruption' } }),
-        });
-      } else await route.continue();
-    });
-    await page.goto('/#/register');
-    await page.getByLabel('Ime', { exact: true }).fill('Sačuvano');
-    await page.getByLabel('Prezime', { exact: true }).fill('Prezime');
-    await page.getByLabel('E-pošta', { exact: true }).fill(`retry-${Date.now()}@example.test`);
+  test('existing Auth account can create its missing Firestore profile', async ({ page }) => {
+    await page.goto('/#/login');
+    await page.getByLabel('E-pošta', { exact: true }).fill('legacy@example.test');
     await page.getByLabel('Lozinka', { exact: true }).fill('EmulatorOnly!2026');
-    await page.getByRole('button', { name: 'Kreiraj račun' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Račun je izrađen. Profil trenutačno nije dostupan.' }),
-    ).toBeVisible();
-    await expect(page.getByLabel('Ime', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Pokušaj ponovno', exact: true }).click();
+    await page.getByRole('button', { name: 'Prijavi se' }).click();
+    await expect(page.getByRole('heading', { name: 'Dovršite profil računa' })).toBeVisible();
+    await page.getByLabel('Ime', { exact: true }).fill('Postojeći');
+    await page.getByLabel('Prezime', { exact: true }).fill('Korisnik');
+    await page.getByRole('button', { name: 'Spremi profil' }).click();
     await expect(page.getByRole('heading', { name: 'Vaš račun čeka odobrenje' })).toBeVisible();
   });
   test('approved student can learn, use the studio and change theme', async ({ page }) => {

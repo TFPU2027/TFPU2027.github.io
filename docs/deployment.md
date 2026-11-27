@@ -1,42 +1,47 @@
-# Objava i okruženja
+# Objavljivanje: GitHub Pages + Firebase Spark
 
-## Firebase
+Frontend se objavljuje GitHub Actions workflowom na main grani. Nema Functions ni Storage deploymenta. Za projekt p3dm-c576a koriste se javne varijable u `.env.example`; to nisu administratorske vjerodajnice.
 
-Firebase CLI nalazi se u devDependencies. Prijavite se kao vlasnik projekta: `npx firebase login`. Kreiranje projekata/baza/bucketova i promjena billing plana nisu automatizirani. Odaberite EU lokacije u konzoli prema institucionalnoj politici; lokaciju postojeće baze nemojte pretpostaviti iz konfiguracije frontenda.
+## Firestore pravila
 
-```powershell
-npm ci
-npm run typecheck
-npx firebase deploy --only firestore:rules,firestore:indexes,storage --project p3dm-c576a
-npx firebase deploy --only functions --project p3dm-c576a
+Firebase Console → Firestore Database → Rules → zamijeniti cijeli sadržaj datotekom `firestore.rules` → Publish. Nakon ove promjene registracija sama upisuje `users/{uid}` s ulogom student i statusom pending. Nikada ne objavljujte otvorena pravila `allow read, write: if true`.
+
+## Indeksi
+
+Najjednostavnije lokalno, nakon prijave u Firebase CLI:
+
+```sh
+npx firebase login
+npx firebase deploy --only firestore:rules,firestore:indexes --project p3dm-c576a
 ```
 
-Za funkcije se može tražiti Blaze plan. Runtime je Node 22; `europe-west1` je postavljen u funkcijama i frontend defaultu. Ako mijenjate regiju, promijenite oba. Firebase će pri deployu tražiti cross-service dopuštenje Storage Rules → Firestore lookup; pregledajte i odobrite ga za ovaj projekt.
+Ovo objavljuje samo pravila i indekse baze. Alternativno ručno u Firestore → Indexes → Composite dodajte Collection scope indekse:
 
-Prvo uključite Email/Password, Firestore i Storage. Dodajte GitHub hostname u Auth authorized domains. Za privatne Storage preuzimanja konfigurirajte CORS prema stvarnom originu, npr. datotekom izvan repozitorija:
+| Collection ID | Polja (Ascending)               |
+| ------------- | ------------------------------- |
+| content       | published, expiresAt, publishAt |
+| content       | published, publishAt, expiresAt |
+| grades        | ownerId, published              |
 
-```json
-[{ "origin": ["https://VAS-HOST.github.io"], "method": ["GET"], "maxAgeSeconds": 3600 }]
+Pričekajte da indeksi postanu Enabled. Ako Firebase prijavi nedostajući indeks, otvorite poveznicu iz konzole preglednika i kreirajte predloženi indeks. Emulator provjerava pravila, ali ne zahtijeva produkcijske indekse.
+
+## Prvi administrator i stari račun
+
+Prijavite se postojećim računom; nemojte se ponovno registrirati istom e-poštom. Ako Auth račun postoji, a Firestore profil ne postoji, stranica Dovršite profil računa omogućuje izravan siguran upis profila. Zatim u Firestore Data → users → vaš UID promijenite dva string polja:
+
+```text
+role = administrator
+status = approved
 ```
 
-Primijenite `gcloud storage buckets update gs://p3dm-c576a.firebasestorage.app --cors-file=PUTANJA_DO_CORS_JSON`. Prije izvršavanja provjerite stvarni naziv bucketa. CORS ne mijenja Security Rules autorizaciju.
+Potvrda e-pošte i custom claims nisu potrebni. Novi student ostaje pending sve dok administrator ne odobri pristup i dodijeli kolegije. Uloga/status postojećeg administratora mijenjaju se samo u Firebase konzoli. Dodjelu kolegija studentima radite kroz aplikaciju kako bi se osvježio popis članova kolegija.
 
-Admin SDK skripte koriste Application Default Credentials; ne šaljite privatni ključ u chat ili Git. Bootstrap argument je e-pošta već registriranog računa (potvrda e-pošte nije potrebna). Za produkcijske skripte obavezno postavite `GCLOUD_PROJECT` i `--production`. Ne ostavljajte emulator varijable u tom terminalu.
+## Google Disk
 
-## App Check i push
+Materijale i radove prenesite ručno u Disk te unesite poveznice u aplikaciju. Dijeljenje i dostupnost datoteke uređuju se u Disku. Firestore pravila štite zapis poveznice u LMS-u, a Drive dopuštenja štite samu datoteku. Povlačenje pristupa kolegiju ne mijenja prethodno dodijeljeno dijeljenje na Disku.
 
-Registrirajte reCAPTCHA Enterprise provider za stvarnu domenu. Postavite javni `VITE_APP_CHECK_SITE_KEY`, rebuildajte frontend, zatim postavite `ENFORCE_APP_CHECK=true` u konfiguraciju funkcija i ponovno ih objavite. Enforcement uključite i za Firestore i Storage nakon provjere registracije klijenata. Nema sigurnosnog bypassa u produkcijskom buildu.
+## Plan i stari resursi
 
-Za FCM kreirajte Web Push certificate u Firebase Cloud Messagingu; javni VAPID key postavite u `VITE_FIREBASE_VAPID_KEY`. Korisnik sam uključuje push u Postavkama. Service worker prima generičnu obavijest bez imena, bodova ili privatnog teksta. Firestore trigger šalje notifikacije pri novoj trenutno objavljenoj obavijesti/zadatku, a objavljena ocjena i promjena statusa stvaraju zasebne in-app zapise. **Planirane buduće objave ne pokreću push kada dođe datum bez nove izmjene dokumenta; deadline reminder scheduler nije implementiran.**
+Koristite Spark. Kod ne aktivira naplative usluge i ne mijenja billing plan projekta. Ako su ranije već objavljene Functions ili stvoreni Storage resursi, uklanjanje lokalnih datoteka ih ne briše na Google Cloud računu; provjerite postojeće resurse u konzoli. Ovom migracijom nisu brisani udaljeni podaci.
 
-Push nije podržan jednako u svim preglednicima. iOS zahtijeva podržanu verziju OS-a i instaliranu web aplikaciju; dostupnost provjerava Firebase SDK. Stvarnu isporuku push poruka testirajte na uređaju poslije deploya. Lokalni emulator ne emulira FCM isporuku.
-
-## PWA i GitHub Pages
-
-Vite base, manifest scope/start_url, ikone i service worker prate `VITE_BASE_PATH`. URL mora imati početni i završni `/`. Service worker koristi injectManifest, cacheira samo statički build, a navigaciju vraća na aplikacijski shell. HashRouter radi i u projektnoj podmapi. Nema runtime cachiranja Firebase podataka. Nova verzija traži korisnikov klik, kako reload ne bi prekinuo unos.
-
-Settings → Pages mora koristiti GitHub Actions. Workflow provjerava kod, pravila, browser smoke testove, build i objavljuje samo `dist/`. Rules i Functions deploy ostaju zasebni. GitHub Environment može dodatno zahtijevati odobrenje vlasnika repozitorija.
-
-Za provjeru subpath builda lokalno: postavite `VITE_BASE_PATH=/provjera/`, pokrenite build i preview pa otvorite `/provjera/#/login`. Poslije provjere vratite stvarnu putanju. Na prilagođenoj domeni koristite `/`; DNS/CNAME nije automatski postavljen.
-
-Službeni izvori: [Vite setup](https://vite.dev/guide/), [Firebase callable setup](https://firebase.google.com/docs/functions/callable), [Storage uvjeti pristupa](https://firebase.google.com/docs/storage/security/rules-conditions).
+Spark ima kvote; nije neograničena baza. Plan i potrošnju provjerite u Firebase Console. Službeno: https://firebase.google.com/docs/projects/billing/firebase-pricing-plans

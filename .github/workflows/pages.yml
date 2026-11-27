@@ -46,9 +46,6 @@ jobs:
         env:
           VITE_BASE_PATH: /
       - run: npm run build
-        env:
-          VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
-          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

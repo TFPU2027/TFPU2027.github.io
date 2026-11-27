@@ -1,118 +1,57 @@
-# Prototipno 3D modeliranje — radni prostor kolegija
+# Prototipno 3D modeliranje
 
-React + TypeScript aplikacija za TFPU / UNIPU, s Firebase backendom i GitHub Pages frontendom. Naziv aplikacije i putanja objave konfiguriraju se varijablama okruženja. Izvorni profesorov prototip nije izmijenjen.
+React + TypeScript LMS za GitHub Pages. Firebase služi za Firestore podatke i prijavu e-poštom/lozinkom. Datoteke se ručno postavljaju na Google Disk; aplikacija sprema i otvara njihove poveznice.
 
-## Što je implementirano
+Nema Cloud Functions, Firebase Storage, FCM push obavijesti, App Check Enterprise ni poslužitelja koji treba objaviti. Potvrda e-pošte nije potrebna. Korištenje je namijenjeno Firebase Spark planu, unutar njegovih kvota. Projektni billing plan ne mijenja se promjenom koda: u Firebase konzoli provjerite da je Spark. [Službeni opis planova](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
 
-- Prijava, registracija bez potvrde e-pošte, obnova lozinke, sigurna odjava i zaseban prikaz za račune na čekanju, odbijene i obustavljene račune.
-- Tri uloge, provjera upisa u kolegij, administrativna odobrenja, dodjela uloga i zaštita posljednjeg administratora.
-- Kolegiji, poglavlja, teme, vanjski materijali, napredak, obavijesti, raspored, Google Calendar / ICS izvoz i konzultacije.
-- Uređivanje sadržaja, nacrti, planirana objava, povlačenje objave, premještanje mišem i tipkovnicom.
-- Zadaci, privatni prilozi, serverska provjera rokova, pregled predaja, nacrti i objavljeni bodovi, evidencija prisutnosti.
-- CSV, XLSX i zalijepljene tablice: mapiranje stupaca, provjera, pregled, otkrivanje duplikata, potvrda i izvještaj o pogreškama.
-- Lokalni 3D preglednik STL / OBJ / PLY / samostalni GLTF / GLB; orbitiranje, pomak, zum, kadar, mreža, osi, žičani prikaz, boja, perspektivna/ortografska kamera i geometrijske mjere.
-- Svijetla/tamna/sistemska tema, mobilna navigacija, PWA okvir, ručno prihvaćanje nadogradnje i opcionalne FCM obavijesti.
-- Security Rules, Cloud Functions, audit zapisi, automatizirani testovi i CI/CD za GitHub Pages.
+## Pokretanje
 
-Ovo je prva funkcionalna verzija, **ne tvrdnja da je svih 60 točaka specifikacije potpuno završeno ili da je produkcija već aktivna**. Točne granice navedene su u [evidenciji provedbe](docs/progress.md).
+Node 22.12+:
 
-## Brzi početak
-
-Preduvjeti: Node.js 22.12+ (preporuka 22 LTS), npm i Java 21+ za emulatore.
-
-```powershell
+```sh
 npm ci
-Copy-Item .env.example .env.local
+cp .env.example .env.local
 npm run dev
 ```
 
-`.env.example` već sadrži dostavljenu **javnu web konfiguraciju** projekta `p3dm-c576a`. To nije administratorska vjerodajnica. Nemojte unositi service-account ključeve u `VITE_*` varijable. Frontend se otvara bez backend deploya, ali registracija i kolegiji zahtijevaju aktivne Firebase servise i objavljene funkcije.
+PowerShell umjesto `cp`: `Copy-Item .env.example .env.local`.
 
-## Lokalni razvoj bez produkcije
+## Objavljivanje i prvi administrator
 
-```powershell
-Copy-Item .env.emulator.example .env.local
-npm run emulators
-```
+1. U Firebase Authentication uključite Email/Password i dodajte svoju GitHub Pages domenu u Authorized domains.
+2. Firestore Database → Rules: zalijepite cijeli sadržaj `firestore.rules` i kliknite Publish.
+3. Objavite indekse iz `firestore.indexes.json` (upute u `docs/deployment.md`). Za registraciju indeksi nisu potrebni.
+4. Pushajte kod na GitHub. Settings → Pages → Source: GitHub Actions.
+5. Registrirajte se. Ako račun već postoji u Authentication, prijavite se postojećom lozinkom. Ako profil nedostaje, jednom ispunite **Dovršite profil računa** i kliknite **Spremi profil**.
+6. Firestore Database → Data → `users` → dokument s vašim Authentication UID-om. Promijenite STRING polja `role` na `administrator` i `status` na `approved` (točno tako, ne `admin` ili `approves`).
+7. Osvježite status. U aplikaciji otvorite administraciju kolegija i dodajte kolegij, zatim materijale i Google Disk poveznice. Ostale korisnike odobrava administrator u aplikaciji.
 
-U drugom terminalu:
+Ne stvarajte drugi Authentication račun. Authentication račun i Firestore profil dva su odvojena zapisa. Custom claims nisu potrebni. Administratorima se uloga i status mogu smanjiti samo iz pouzdane Firebase konzole; aplikacija time štiti administrativni pristup od slučajnog uklanjanja.
 
-```powershell
-$env:GCLOUD_PROJECT='demo-p3dm'
-$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
-$env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'
-npm run extract
-npm run seed
-npm run dev
-```
+## Datoteke
 
-Izvorni HTML mora biti u `reference/MerlinLight-01.html` za izdvajanje stvarnog kolegija. Ta datoteka i generirani `data/` ostaju lokalni, prema postojećem `.gitignore`; ne ulaze u javni frontend ili Git. Na drugom računalu kopirajte ih sigurnim putem. Bez izvornika administrator može ručno dodati kolegij.
+Student prenese rad na Google Disk, podijeli ga s nastavnikom i zalijepi HTTPS poveznicu `drive.google.com` ili `docs.google.com` uz komentar. Nastavnik otvara poveznicu pri ocjenjivanju. Aplikacija ne mijenja Drive dopuštenja; korisnik ih postavlja u Disku. Privatne radove dijelite s nastavnikom, ne cijelim internetom.
 
-Emulator seed izrađuje `admin@example.test`, `assistant@example.test`, `student@example.test`, `pending@example.test`, `suspended@example.test`, s lozinkom `EmulatorOnly!2026`. **Ti računi nastaju samo za projekt `demo-*`, uz eksplicitno postavljene emulatore.** Ne postoje kao produkcijski pristup.
+3D studio učitava datoteke lokalno u pregledniku; ne prenosi ih u oblak. Materijali mogu koristiti postojeće HTTPS poveznice iz izvornog kolegija.
 
-Emulator UI: [localhost:4000](http://127.0.0.1:4000). Podaci emulatora bez izvoza nestaju nakon gašenja. Promjene `.env.local` zahtijevaju ponovno pokretanje Vitea.
+## Provjera
 
-## Firebase produkcijski setup
-
-Detaljni redoslijed nalazi se u [docs/deployment.md](docs/deployment.md). Ukratko:
-
-1. U projektu `p3dm-c576a` uključite Authentication → Email/Password; dodajte stvarni GitHub Pages hostname u Authorized domains.
-2. Kreirajte Firestore u odgovarajućoj EU lokaciji i Storage; nemojte koristiti otvorena testna pravila. Provjerite institucionalni odabir regije i naplatu.
-3. Objavite Firestore i Storage pravila te Cloud Functions nakon svjesnog odabira billing plana. Lokacija funkcija u ovoj verziji je `europe-west1`.
-4. Kopirajte `.env.example` u `.env.local`, pokrenite aplikaciju, registrirajte vlastiti račun.
-5. Pomoću pouzdanog Admin SDK okruženja postavite prvi administratorski račun:
-
-```powershell
-# Najprije gcloud auth application-default login u vašem pouzdanom lokalnom okruženju.
-# U ovom terminalu NE smiju biti postavljene varijable emulatora.
-$env:GCLOUD_PROJECT='p3dm-c576a'
-npm run bootstrap -- --email=VASA_STVARNA_ADRESA --production
-npm run extract
-npm run seed -- --production
-```
-
-Seed nadodaje samo dokumente koji nedostaju; **ne prepisuje već uređeni sadržaj**. Skripta za administratorski račun ne stvara lozinku ni Auth identitet: najprije se registrirajte. Nakon bootstrapa kliknite „Osvježi status”.
-
-Cloud Functions i korištenje Cloud Storagea mogu zahtijevati Blaze / povezanu naplatu. U ovom radu nisu aktivirani plaćeni resursi niti izvršen deploy u produkciju. Povezivanje javne konfiguracije samo po sebi ne aktivira backend.
-
-## GitHub Pages
-
-Workflow `.github/workflows/pages.yml` na push u `main` provjerava kod i pravila, gradi `dist` i objavljuje frontend. U GitHub repozitoriju uključite **Settings → Pages → Source: GitHub Actions**. Podesite Actions dopuštenja ako ih organizacija ograničava.
-
-Podržan je root `ime.github.io` i projektni `/repo/` hosting. Workflow automatski prepoznaje naziv repozitorija. Za prilagođenu domenu ili putanju postavite repository variable `VITE_BASE_PATH`, npr. `/` ili `/kolegij/` (obavezno oba kosa znaka). HashRouter čuva direktne poveznice i refresh bez serverskih rewrites.
-
-Javni Firebase podaci u CI-u uzimaju se iz `.env.example`. Za drugi projekt promijenite tu datoteku. Opcionalne repository variables: `VITE_APP_CHECK_SITE_KEY`, `VITE_FIREBASE_VAPID_KEY`. Backend se **ne** objavljuje GitHub Pages workflowom.
-
-```powershell
-git add .
-git commit -m "Build course workspace with Firebase backend"
-git push origin main
-```
-
-Push i commit nisu automatski napravljeni. Provjerite `git remote -v` prije pushanja.
-
-## Provjere
-
-```powershell
+```sh
 npm run lint
 npm run typecheck
 npm test
 npm run test:rules
-npx playwright install chromium
 npm run test:e2e
 npm run build
 ```
 
-Za autentificirane Playwright scenarije pokrenite emulatore, seed i Vite s emulator konfiguracijom, zatim postavite `$env:TEST_EMULATORS='1'` i pokrenite `npm run test:e2e`. Standardni testovi ne trebaju produkcijske vjerodajnice.
+Testovi pravila trebaju Javu 21. Za integracijske scenarije preglednika pokrenite `npm run emulators`, postavite varijable iz `.env.emulator.example` za Vite proces, zatim:
 
-## Arhitektura i održavanje
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=demo-p3dm npm run seed
+TEST_EMULATORS=1 npm run test:e2e
+```
 
-`src/features/` sadrži funkcionalne cjeline, `src/services/` Firebase pristup, `functions/src/` serverske operacije i zajedničke Zod modele. `src/app/` sadrži providere, rute i raspored; `src/components/ui/` Radix/shadcn stilizirane primitive. Stilovi su semantički CSS tokeni povezani s Tailwindom. Teški 3D i administrativni dijelovi učitavaju se po potrebi.
+PowerShell varijable postavljajte kao `$env:NAZIV='vrijednost'`. Emulator koristi samo Auth i Firestore. Testni računi: `admin@example.test`, `assistant@example.test`, `student@example.test`, `pending@example.test`, `suspended@example.test`; lozinka `EmulatorOnly!2026`. `legacy@example.test` ima samo Auth račun radi provjere oporavka profila.
 
-- [Arhitektura](docs/architecture.md)
-- [Model podataka](docs/data-model.md)
-- [Sigurnost i privatnost](docs/security.md)
-- [Dizajn](docs/design-system.md)
-- [Migracija izvornika](docs/migration.md)
-- [Objava i PWA](docs/deployment.md)
-- [Izvedeno, ograničenja i preostali rad](docs/progress.md)
+Izvorni kolegij nije dio javnog bundlea. Lokalni uvoz opisan je u `docs/migration.md`. Service account ključevi ne idu na GitHub.

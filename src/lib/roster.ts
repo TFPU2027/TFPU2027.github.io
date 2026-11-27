@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { rosterSchema } from '../../functions/src/domain';
+import { rosterSchema } from '../lib/domain';
 export type Mapping = {
   name: number;
   email: number;

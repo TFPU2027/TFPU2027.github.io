@@ -49,7 +49,7 @@ export default function Records() {
       />
       {data.data?.map((r) => (
         <article className="record" key={r.id}>
-          <h2>{r.title}</h2>
+          <h2>{attendance ? r.eventTitle : r.assignmentTitle}</h2>
           {staff && <p className="mono">Student: {r.ownerId}</p>}
           {attendance ? (
             <>

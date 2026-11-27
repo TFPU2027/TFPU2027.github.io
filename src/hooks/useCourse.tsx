@@ -2,8 +2,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../app/AuthProvider';
 import { coursesFor, contentFor } from '../services/api';
-import type { Content, Course } from '../../functions/src/domain';
-import { isVisible } from '../../functions/src/domain';
+import type { Content, Course } from '../lib/domain';
+import { isVisible } from '../lib/domain';
 import { Loading, ErrorNotice, Empty } from '../components/Feedback';
 import { errorMessage } from '../lib/errors';
 type ContextValue = {

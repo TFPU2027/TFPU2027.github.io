@@ -1,6 +1,6 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { hr } from 'date-fns/locale';
-import type { Content } from '../../functions/src/domain';
+import type { Content } from '../lib/domain';
 export const courseTimezone = 'Europe/Zagreb';
 export function formatDate(date: string | number) {
   return formatInTimeZone(new Date(date), courseTimezone, 'd. MMMM yyyy. · HH:mm', { locale: hr });

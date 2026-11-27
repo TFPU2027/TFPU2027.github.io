@@ -64,27 +64,6 @@ export const contentSchema = z
     deadline: z.number().nonnegative().default(0),
     maxPoints: z.number().min(0).max(10000).default(100),
     allowLate: z.boolean().default(false),
-    maxFileMB: z.number().min(1).max(50).default(20),
-    acceptedTypes: z
-      .array(
-        z.enum([
-          'pdf',
-          'png',
-          'jpg',
-          'zip',
-          'stl',
-          'obj',
-          'gltf',
-          'glb',
-          'ply',
-          '3mf',
-          'step',
-          'iges',
-        ]),
-      )
-      .min(1)
-      .max(14)
-      .default(['pdf', 'stl', 'obj', 'glb']),
   })
   .strict()
   .superRefine((v, ctx) => {

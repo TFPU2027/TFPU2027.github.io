@@ -10,7 +10,7 @@ import { onSnapshot, doc } from 'firebase/firestore';
 import { useQueryClient } from '@tanstack/react-query';
 import { auth, db } from '../config/firebase';
 import { errorMessage } from '../lib/errors';
-import type { Profile } from '../../functions/src/domain';
+import type { Profile } from '../lib/domain';
 import { call } from '../services/api';
 type AuthState = {
   user: User | null;

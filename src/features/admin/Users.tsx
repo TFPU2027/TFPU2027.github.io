@@ -101,8 +101,8 @@ export default function Users() {
               void action.run(async () => {
                 await call('manageUser', {
                   uid: selected.id,
-                  role: f.get('role'),
-                  status: f.get('status'),
+                  role: selected.role === 'administrator' ? selected.role : f.get('role'),
+                  status: selected.role === 'administrator' ? selected.status : f.get('status'),
                   courseIds: f.getAll('courseIds'),
                 });
                 await users.refetch();
@@ -121,7 +121,11 @@ export default function Users() {
             </p>
             <label>
               Uloga
-              <select name="role" defaultValue={selected.role}>
+              <select
+                name="role"
+                defaultValue={selected.role}
+                disabled={selected.role === 'administrator'}
+              >
                 <option value="student">Student</option>
                 <option value="assistant">Asistent</option>
                 <option value="administrator">Administrator</option>
@@ -129,7 +133,11 @@ export default function Users() {
             </label>
             <label>
               Status
-              <select name="status" defaultValue={selected.status}>
+              <select
+                name="status"
+                defaultValue={selected.status}
+                disabled={selected.role === 'administrator'}
+              >
                 {Object.entries(statusLabels).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -137,6 +145,9 @@ export default function Users() {
                 ))}
               </select>
             </label>
+            {selected.role === 'administrator' && (
+              <p>Ulogu i status administratora možete promijeniti u Firebase konzoli.</p>
+            )}
             <fieldset>
               <legend>Dodijeljeni kolegiji</legend>
               {courses.data?.map((c) => (

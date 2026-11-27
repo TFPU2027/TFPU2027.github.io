@@ -32,8 +32,8 @@ export default function AccountGate() {
         <div role="alert" className="notice error">
           <p>{profileError}</p>
           <p>
-            Ne trebate ponovno stvarati račun. Administrator treba provjeriti jesu li Firebase
-            pravila i funkcije objavljeni za ovaj projekt.
+            Ne trebate ponovno stvarati račun. Administrator treba provjeriti jesu li Firestore
+            pravila objavljena za ovaj projekt.
           </p>
           <Button
             disabled={action.busy}
@@ -86,7 +86,7 @@ export default function AccountGate() {
             Studijski program
             <input name="program" maxLength={150} />
           </label>
-          <Button disabled={action.busy}>Dovrši registraciju</Button>
+          <Button disabled={action.busy}>Spremi profil</Button>
         </form>
       )}
       <ActionStatus {...action} />

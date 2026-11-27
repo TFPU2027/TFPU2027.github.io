@@ -3,7 +3,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { fromZonedTime } from 'date-fns-tz';
 import { adminContext } from './admin-context.mjs';
-import { contentSchema, courseSchema } from '../functions/lib/domain.js';
+import { contentSchema, courseSchema } from '../src/lib/domain.ts';
 const { emulator } = adminContext();
 const db = getFirestore();
 const data = JSON.parse(readFileSync('data/reference-course.json', 'utf8'));
@@ -70,6 +70,15 @@ for (const { id, ...item } of content)
 if (emulator) {
   if (!process.env.FIREBASE_AUTH_EMULATOR_HOST)
     throw new Error('Set FIREBASE_AUTH_EMULATOR_HOST before seeding accounts.');
+  try {
+    await getAuth().getUser('demo-legacy');
+  } catch {
+    await getAuth().createUser({
+      uid: 'demo-legacy',
+      email: 'legacy@example.test',
+      password: 'EmulatorOnly!2026',
+    });
+  }
   for (const [name, role, status] of [
     ['admin', 'administrator', 'approved'],
     ['assistant', 'assistant', 'approved'],
@@ -88,8 +97,7 @@ if (emulator) {
         emailVerified: false,
       });
     }
-    await getAuth().setCustomUserClaims(uid, { role });
-    await createOnce(`users/${uid}`, {
+    const profile = {
       firstName: 'Test',
       lastName: name,
       email: `${name}@example.test`,
@@ -100,9 +108,15 @@ if (emulator) {
       courseIds: [courseId],
       theme: 'light',
       notifications: true,
-    });
+    };
+    await createOnce(`users/${uid}`, profile);
+    if (role === 'student')
+      await createOnce(`courses/${courseId}/members/${uid}`, {
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        studentId: profile.studentId,
+      });
   }
-  await db.doc('system/admins').set({ count: 1 });
 }
 console.log(
   'Seed complete (existing documents unchanged). Reference course is not bundled into the public frontend.',

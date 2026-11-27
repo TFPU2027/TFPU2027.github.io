@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canSubmit, contentSchema, profileInput, isVisible } from '../../functions/src/domain';
+import { canSubmit, contentSchema, profileInput, isVisible } from '../../src/lib/domain';
 import { validateRoster, parseTable } from '../../src/lib/roster';
 import { toICS, googleCalendarUrl } from '../../src/lib/calendar';
 import { fromZonedTime } from 'date-fns-tz';

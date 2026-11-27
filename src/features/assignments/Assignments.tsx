@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCourse } from '../../hooks/useCourse';
 import { useAuth } from '../../app/AuthProvider';
-import { privateRows, call, uploadSubmission, downloadPrivate } from '../../services/api';
+import { privateRows, call } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';
 import { Empty, Loading, ErrorNotice } from '../../components/Feedback';
@@ -11,18 +11,14 @@ import { ActionStatus } from '../../components/ActionStatus';
 import { useAction } from '../../hooks/useAction';
 import { formatDate } from '../../lib/calendar';
 import { errorMessage } from '../../lib/errors';
-import { canSubmit } from '../../../functions/src/domain';
+import { canSubmit } from '../../lib/domain';
 export default function Assignments() {
   const { course, items, staff } = useCourse();
   const { profile } = useAuth();
   const { id } = useParams();
   const action = useAction(),
     cache = useQueryClient();
-  const [tab, setTab] = useState('active'),
-    [comment, setComment] = useState(''),
-    [files, setFiles] = useState<File[]>([]),
-    [percent, setPercent] = useState(0);
-  const cancel = useRef<(() => void) | null>(null);
+  const [tab, setTab] = useState('active');
   const submissions = useQuery({
     queryKey: ['submissions', course.id, profile?.id],
     queryFn: () => privateRows(course.id, 'submissions', profile!),
@@ -76,47 +72,28 @@ export default function Assignments() {
               <section className="notice success">
                 <h3>{submitted.reviewed ? 'Predaja je pregledana' : 'Rad je predan'}</h3>
                 <p>{submitted.comment}</p>
-                {(submitted.files as { path: string; name: string }[]).map((f) => (
-                  <Button
-                    key={f.path}
-                    variant="ghost"
-                    onClick={() => void action.run(() => downloadPrivate(f.path, f.name), '')}
-                  >
-                    {f.name} ↓
-                  </Button>
-                ))}
+                {submitted.link && (
+                  <a href={submitted.link} target="_blank" rel="noreferrer">
+                    Otvori rad na Google Disku ↗
+                  </a>
+                )}
                 <Link to="/grades">Moji rezultati →</Link>
               </section>
             )}
             {!staff && canSubmit(assignment) && !submitted?.reviewed ? (
               <form
                 className="stack"
+                key={assignment.id}
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const form = new FormData(e.currentTarget);
                   void action.run(async () => {
-                    const attachments = [];
-                    for (const file of files) {
-                      if (file.size > assignment.maxFileMB * 1024 * 1024)
-                        throw new Error('file-too-large');
-                      const upload = uploadSubmission(
-                        course.id,
-                        profile!.id,
-                        assignment.id,
-                        file,
-                        setPercent,
-                      );
-                      cancel.current = upload.cancel;
-                      attachments.push(await upload.promise);
-                    }
-                    cancel.current = null;
                     await call('submitAssignment', {
                       courseId: course.id,
                       assignmentId: assignment.id,
-                      comment,
-                      files: attachments.length ? attachments : submitted?.files || [],
+                      comment: String(form.get('comment') || ''),
+                      link: String(form.get('link') || ''),
                     });
-                    setFiles([]);
-                    setPercent(0);
                     await cache.invalidateQueries({ queryKey: ['submissions'] });
                   }, 'Predaja je potvrđena na poslužitelju.');
                 }}
@@ -126,43 +103,24 @@ export default function Assignments() {
                   <textarea
                     rows={5}
                     maxLength={10000}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
+                    name="comment"
+                    defaultValue={submitted?.comment || ''}
                   />
                 </label>
                 <label>
-                  Prilozi (do 5 datoteka, svaka do {assignment.maxFileMB} MB)
+                  Poveznica na rad na Google Disku
                   <input
-                    type="file"
-                    multiple
-                    accept={assignment.acceptedTypes.map((t) => '.' + t).join(',')}
-                    onChange={(e) => {
-                      const chosen = Array.from(e.target.files || []);
-                      if (
-                        chosen.length > 5 ||
-                        chosen.some((f) => f.size > assignment.maxFileMB * 1024 * 1024)
-                      ) {
-                        e.target.setCustomValidity('Najviše 5 datoteka unutar dopuštene veličine.');
-                        e.target.reportValidity();
-                        return;
-                      }
-                      e.target.setCustomValidity('');
-                      setFiles(chosen);
-                    }}
+                    type="url"
+                    required
+                    placeholder="https://drive.google.com/..."
+                    name="link"
+                    defaultValue={submitted?.link || ''}
                   />
                 </label>
                 <p className="muted">
-                  Formati: {assignment.acceptedTypes.join(', ')}. Zamjena predaje dopuštena je do
-                  roka, ako rad još nije pregledan.
+                  Prenesite rad na Google Disk i omogućite nastavniku pristup. Ovdje se sprema samo
+                  poveznica. Predaju možete zamijeniti do roka ako još nije pregledana.
                 </p>
-                {action.busy && (
-                  <>
-                    <progress value={percent} max={100} aria-label="Prijenos datoteke" />
-                    <Button type="button" variant="ghost" onClick={() => cancel.current?.()}>
-                      Prekini prijenos
-                    </Button>
-                  </>
-                )}
                 <Button disabled={action.busy || !navigator.onLine}>
                   {submitted ? 'Zamijeni predaju' : 'Predaj rad'}
                 </Button>
