@@ -49,8 +49,8 @@ export default function AuthPage() {
           return;
         }
         if (registerMode) {
-          if (values.password.length < 12) {
-            form.setError('password', { message: 'Koristite najmanje 12 znakova.' });
+          if (values.password.length < 4) {
+            form.setError('password', { message: 'Koristite najmanje 4 znakova.' });
             throw new Error('validation');
           }
           await register(values.email, values.password, {

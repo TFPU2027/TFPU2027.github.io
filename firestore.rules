@@ -24,7 +24,7 @@ service cloud.firestore {
     || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','status','courseIds','updatedAt'])
      && request.resource.data.role in ['student','assistant','administrator'] && request.resource.data.status in ['pending','approved','rejected','suspended']
      && request.resource.data.courseIds is list && request.resource.data.courseIds.size() <= 20 && request.resource.data.updatedAt == request.time
-     && (resource.data.role != 'administrator' || (request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status))));
+     && uid != request.auth.uid));
    match /notifications/{id} {
     allow read: if signed() && request.auth.uid == uid;
     allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
