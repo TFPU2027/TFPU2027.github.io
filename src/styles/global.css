@@ -1700,3 +1700,65 @@ progress {
     height: 360px;
   }
 }
+
+.challenge-select {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+.challenge-check {
+  border-bottom: 1px solid var(--border);
+  padding: 16px;
+}
+.challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.challenge-actions .checkbox {
+  font-size: 0.8rem;
+}
+.challenge-result {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.challenge-score {
+  font-size: 1.3rem;
+  color: var(--text);
+}
+.challenge-result progress {
+  width: min(100%, 400px);
+  height: 10px;
+  accent-color: var(--primary);
+}
+.challenge-result p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.challenge-result small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.challenge-help {
+  padding: 16px;
+  font-size: 0.85rem;
+}
+.challenge-help summary {
+  cursor: pointer;
+}
+.challenge-help table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.challenge-help td,
+.challenge-help th {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.challenge-preview .studio-toolbar {
+  justify-content: space-between;
+}

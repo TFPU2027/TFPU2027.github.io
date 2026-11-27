@@ -5,18 +5,9 @@ import { Mesh } from 'three';
 import { Button } from '../../components/ui/button';
 import { ErrorBoundary } from '../../components/Feedback';
 
-type Vector = [number, number, number];
-type Shape = 'box' | 'sphere' | 'cylinder';
+import { compareModels, type Item, type Shape, type Vector, type Challenge } from './challenges';
+import { ReferenceShape } from './ReferencePreview';
 type Mode = 'translate' | 'rotate' | 'scale';
-type Item = {
-  id: string;
-  shape: Shape;
-  name: string;
-  position: Vector;
-  rotation: Vector;
-  scale: Vector;
-  color: string;
-};
 const names: Record<Shape, string> = { box: 'Kocka', sphere: 'Kugla', cylinder: 'Cilindar' };
 const initial = (): Item[] => [
   {
@@ -132,7 +123,23 @@ function CoordinateInput({
     />
   );
 }
-export default function Exercise({ active }: { active: boolean }) {
+export default function Exercise({
+  active,
+  challenge,
+  preview,
+}: {
+  active: boolean;
+  challenge?: Challenge;
+  preview: () => void;
+}) {
+  const [outline, setOutline] = useState(false);
+  const [result, setResult] = useState<{
+    items: Item[];
+    challengeId: string;
+    score: number;
+    covered: number;
+    extra: number;
+  } | null>(null);
   const [items, setItems] = useState<Item[]>(initial);
   const [selectedId, select] = useState<string | null>('initial');
   const [mode, setMode] = useState<Mode>('translate');
@@ -145,6 +152,8 @@ export default function Exercise({ active }: { active: boolean }) {
       return false;
     }
   });
+  const currentResult =
+    result && result.items === items && result.challengeId === challenge?.id ? result : null;
   const selected = items.find((i) => i.id === selectedId);
   function change(id: string, patch: Partial<Item>) {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -168,6 +177,58 @@ export default function Exercise({ active }: { active: boolean }) {
   }
   return (
     <div className="studio exercise">
+      {challenge && (
+        <section className="challenge-check" aria-label="Provjera vježbe">
+          <div className="challenge-actions">
+            <strong>{challenge.title}</strong>
+            <Button variant="outline" onClick={preview}>
+              Pogledaj predložak
+            </Button>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={outline}
+                onChange={(e) => setOutline(e.target.checked)}
+              />
+              Obris predloška
+            </label>
+            <Button
+              onClick={() =>
+                setResult({
+                  ...compareModels(items, challenge.items),
+                  items,
+                  challengeId: challenge.id,
+                })
+              }
+            >
+              Provjeri sličnost
+            </Button>
+          </div>
+          {currentResult ? (
+            <div className="challenge-result" role="status">
+              <strong className="challenge-score">≈ {currentResult.score}% sličnosti</strong>
+              <progress aria-label="Sličnost s predloškom" value={currentResult.score} max={100} />
+              <p>
+                {currentResult.score >= 95
+                  ? 'Odlično! Model je vrlo blizu predlošku.'
+                  : !items.length
+                    ? 'Dodaj oblike pa pokušaj ponovno.'
+                    : currentResult.extra > 25
+                      ? 'Dio tvog modela je izvan predloška. Provjeri položaj i veličinu dijelova.'
+                      : 'Još nedostaje dio oblika. Provjeri dimenzije i raspored dijelova.'}
+              </p>
+              <small>
+                Približno preklapanje u prostoru, uključujući veličinu i rotaciju. Boja se ne
+                ocjenjuje.
+              </small>
+            </div>
+          ) : result ? (
+            <p className="exercise-hint" role="status">
+              Model ili zadatak je promijenjen. Provjeri ponovno.
+            </p>
+          ) : null}
+        </section>
+      )}
       <div className="studio-toolbar">
         {(Object.keys(names) as Shape[]).map((shape) => (
           <Button
@@ -235,6 +296,10 @@ export default function Exercise({ active }: { active: boolean }) {
                     fadeDistance={45}
                   />
                   <axesHelper args={[2]} />
+                  {outline &&
+                    challenge?.items.map((item) => (
+                      <ReferenceShape key={`reference-${item.id}`} item={item} outline />
+                    ))}
                   {items.map((item) => (
                     <ShapeObject
                       key={item.id}
@@ -295,7 +360,7 @@ export default function Exercise({ active }: { active: boolean }) {
                               ? (selected.rotation[index] * 180) / Math.PI
                               : selected[property][index]
                           }
-                          step={property === 'rotation' ? 5 : 0.1}
+                          step={property === 'rotation' ? 5 : property === 'position' ? 0.05 : 0.1}
                           min={property === 'scale' ? 0.1 : property === 'position' ? -100 : -360}
                           max={property === 'scale' ? 20 : property === 'position' ? 100 : 360}
                           commit={(value) => {

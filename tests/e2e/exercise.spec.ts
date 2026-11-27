@@ -18,6 +18,7 @@ test('small 3D exercise supports editing shapes and reset on desktop and mobile'
   await expect(objects).toHaveValue('initial');
   await expect(page.locator('.exercise canvas')).toBeVisible();
   // Drag the Y handle through the real canvas and verify the committed transform.
+  await page.locator('.exercise canvas').scrollIntoViewIfNeeded();
   const rect = (await page.locator('.exercise canvas').boundingBox())!;
   const camera = new PerspectiveCamera(45, rect.width / rect.height, 0.1, 1000);
   camera.position.set(6, 5, 8);

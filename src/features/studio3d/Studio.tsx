@@ -8,9 +8,13 @@ import { ErrorBoundary } from '../../components/Feedback';
 import { loadModel, modelStats, disposeModel } from './model';
 import Scene from './Scene';
 import Exercise from './Exercise';
+import { challenges } from './challenges';
+import ReferencePreview from './ReferencePreview';
 export default function Studio() {
   const { items } = useCourse();
-  const [tab, setTab] = useState<'exercise' | 'viewer'>('exercise');
+  const [challengeId, setChallengeId] = useState('bridge');
+  const challenge = challenges.find((c) => c.id === challengeId);
+  const [tab, setTab] = useState<'exercise' | 'viewer' | 'file'>('exercise');
   const [object, setObject] = useState<Object3D | null>(null),
     [name, setName] = useState('Parametarski čvor'),
     [wireframe, setWireframe] = useState(false),
@@ -55,18 +59,49 @@ export default function Studio() {
         title="3D studio"
         subtitle="Istražite geometriju. Lokalni modeli ostaju na vašem uređaju."
       />
+      <label className="challenge-select">
+        Vježba
+        <select
+          value={challengeId}
+          onChange={(e) => {
+            setChallengeId(e.target.value);
+            if (!e.target.value && tab === 'viewer') setTab('exercise');
+          }}
+        >
+          <option value="">Slobodna vježba</option>
+          {challenges.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="tabs" role="group" aria-label="Način rada studija">
         <button aria-pressed={tab === 'exercise'} onClick={() => setTab('exercise')}>
           Vježba oblikovanja
         </button>
-        <button aria-pressed={tab === 'viewer'} onClick={() => setTab('viewer')}>
+        <button
+          disabled={!challenge}
+          aria-pressed={tab === 'viewer'}
+          onClick={() => setTab('viewer')}
+        >
           Pregled modela
+        </button>
+        <button aria-pressed={tab === 'file'} onClick={() => setTab('file')}>
+          Moja datoteka
         </button>
       </div>
       <div hidden={tab !== 'exercise'}>
-        <Exercise active={tab === 'exercise'} />
+        <Exercise
+          active={tab === 'exercise'}
+          challenge={challenge}
+          preview={() => setTab('viewer')}
+        />
       </div>
-      {tab === 'viewer' && (
+      {tab === 'viewer' && challenge && (
+        <ReferencePreview challenge={challenge} start={() => setTab('exercise')} />
+      )}
+      {tab === 'file' && (
         <div>
           <div ref={container} className="studio">
             <div className="studio-toolbar">
