@@ -59,6 +59,7 @@ export default function Assignments() {
           </Link>
           <div className="reading-pane">
             <p className="prose">{assignment.body}</p>
+            <p>Rok predaje: {formatDate(assignment.deadline)}</p>
             <p>
               {assignment.maxPoints} bodova ·{' '}
               {assignment.allowLate ? 'Zakašnjele predaje dopuštene' : 'Predaja do isteka roka'}

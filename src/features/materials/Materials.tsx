@@ -63,6 +63,7 @@ export default function Materials() {
       />
       {item ? (
         <article className="reading-pane">
+          {item.body && <p className="prose">{item.body}</p>}
           <span className={`tag ${item.materialType}`}>{materialLabels[item.materialType]}</span>
           {item.url && (
             <p>

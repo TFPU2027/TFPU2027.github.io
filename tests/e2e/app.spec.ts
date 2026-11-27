@@ -86,6 +86,7 @@ test.describe('seeded emulator workflows', () => {
     ).toBeVisible();
     await page.goto('/#/studio');
     await expect(page.getByRole('heading', { name: '3D studio' })).toBeVisible();
+    await page.getByRole('button', { name: 'Pregled modela', exact: true }).click();
     await page.locator('input[type=file]').setInputFiles({
       name: 'triangle.stl',
       mimeType: 'application/octet-stream',

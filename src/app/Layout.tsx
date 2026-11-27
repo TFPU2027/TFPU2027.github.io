@@ -1,7 +1,17 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Box, MoreHorizontal, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import {
+  Box,
+  MoreHorizontal,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  Moon,
+} from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { useTheme } from './ThemeProvider';
+import { appName } from '../config/firebase';
 import { primary, secondary, staffLinks, adminLinks } from './routes';
 import { Modal } from '../components/ui/dialog';
 import { Button } from '../components/ui/button';
@@ -11,15 +21,8 @@ export default function Layout() {
   const { profile, logout } = useAuth();
   const [more, setMore] = useState(false),
     [collapsed, setCollapsed] = useState(false);
-  const location = useLocation();
+  const { setTheme } = useTheme();
   const action = useAction();
-  const links = [
-    ...primary,
-    ...secondary,
-    ...(profile?.role !== 'student' ? staffLinks : []),
-    ...(profile?.role === 'administrator' ? adminLinks : []),
-  ];
-  const title = links.find((l) => l.path === location.pathname)?.label || 'Kolegij';
   const navigation = (items: typeof primary) =>
     items.map(({ path, label, icon: Icon }) => (
       <NavLink
@@ -75,15 +78,39 @@ export default function Layout() {
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <span>{title}</span>
-          <div className="user-chip">
-            <span className="avatar">
-              {profile?.firstName[0]}
-              {profile?.lastName[0]}
-            </span>
-            <span>
-              {profile?.firstName} {profile?.lastName}
-            </span>
+          <h1 className="topbar-title">
+            <Link to="/">{appName}</Link>
+          </h1>
+          <div className="topbar-actions">
+            <Button
+              variant="ghost"
+              className="theme-toggle"
+              aria-label="Prebaci svijetlu ili tamnu temu"
+              title="Promijeni temu"
+              onClick={() =>
+                void action.run(
+                  () =>
+                    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
+                  '',
+                )
+              }
+            >
+              <Moon className="theme-moon" size={20} aria-hidden="true" />
+              <Sun className="theme-sun" size={20} aria-hidden="true" />
+            </Button>
+            <Link
+              to="/profile"
+              className="user-chip"
+              aria-label={`Moj profil: ${profile?.firstName} ${profile?.lastName}`}
+            >
+              <span className="avatar" aria-hidden="true">
+                {profile?.firstName[0]}
+                {profile?.lastName[0]}
+              </span>
+              <span>
+                {profile?.firstName} {profile?.lastName}
+              </span>
+            </Link>
           </div>
         </header>
         <main id="main" tabIndex={-1} className="page">

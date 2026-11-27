@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useCourse } from '../hooks/useCourse';
 export function PageHeading({
   title,
-  subtitle,
   action,
 }: {
   title: string;
@@ -12,8 +11,7 @@ export function PageHeading({
   return (
     <header className="page-heading">
       <div>
-        <h1>{title}</h1>
-        {subtitle && <p className="muted">{subtitle}</p>}
+        <h2>{title}</h2>
       </div>
       {action}
     </header>
@@ -21,9 +19,9 @@ export function PageHeading({
 }
 export function CourseSelector() {
   const { course, courses, setCourseId } = useCourse();
+  if (courses.length <= 1) return null;
   return (
     <div className="course-selector">
-      <span className="mono">{course.code}</span>
       {courses.length > 1 ? (
         <label>
           <span className="sr-only">Kolegij</span>

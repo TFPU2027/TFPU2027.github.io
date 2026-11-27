@@ -4,7 +4,7 @@ import { ArrowUpRight, ArrowRight, BookOpen } from 'lucide-react';
 import { useCourse } from '../../hooks/useCourse';
 import { useAuth } from '../../app/AuthProvider';
 import { progressFor } from '../../services/api';
-import { CourseSelector, PageHeading } from '../../components/PageHeading';
+import { CourseSelector } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';
 import { formatDate } from '../../lib/calendar';
 export default function Dashboard() {
@@ -26,7 +26,6 @@ export default function Dashboard() {
   return (
     <>
       <CourseSelector />
-      <PageHeading title={course.title} subtitle="Vaše mjesto za učenje i istraživanje." />
       <section className="continue-panel">
         <div className="continue-copy">
           <span className="eyebrow">

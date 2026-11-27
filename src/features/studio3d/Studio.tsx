@@ -7,8 +7,10 @@ import { Button } from '../../components/ui/button';
 import { ErrorBoundary } from '../../components/Feedback';
 import { loadModel, modelStats, disposeModel } from './model';
 import Scene from './Scene';
+import Exercise from './Exercise';
 export default function Studio() {
   const { items } = useCourse();
+  const [tab, setTab] = useState<'exercise' | 'viewer'>('exercise');
   const [object, setObject] = useState<Object3D | null>(null),
     [name, setName] = useState('Parametarski čvor'),
     [wireframe, setWireframe] = useState(false),
@@ -53,100 +55,115 @@ export default function Studio() {
         title="3D studio"
         subtitle="Istražite geometriju. Lokalni modeli ostaju na vašem uređaju."
       />
-      <div ref={container} className="studio">
-        <div className="studio-toolbar">
-          <label className="button primary">
-            <Upload size={16} />
-            {busy ? 'Učitavanje…' : 'Otvori model'}
-            <input
-              className="sr-only"
-              type="file"
-              accept=".stl,.obj,.ply,.gltf,.glb"
-              disabled={busy}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void open(file);
-              }}
-            />
-          </label>
-          <Button variant="ghost" onClick={() => setReset((v) => v + 1)}>
-            <RotateCcw size={16} />
-            Prilagodi prikaz
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label="Cijeli zaslon"
-            onClick={() => {
-              const task = document.fullscreenElement
-                ? document.exitFullscreen()
-                : container.current?.requestFullscreen();
-              task?.catch(() => setError('Preglednik ne podržava cijeli zaslon.'));
-            }}
-          >
-            <Maximize size={17} />
-          </Button>
-          <label className="color-control">
-            Boja
-            <input
-              aria-label="Boja modela"
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="notice error">
-            {error}
-          </p>
-        )}
-        <div className="viewport">
-          <ErrorBoundary key={name}>
-            <Scene
-              object={object}
-              wireframe={wireframe}
-              grid={grid}
-              axes={axes}
-              color={color}
-              reset={reset}
-              orthographic={orthographic}
-            />
-          </ErrorBoundary>
-          <span className="viewport-label mono">{name}</span>
-        </div>
-        <div className="studio-controls">
-          {[
-            ['grid', 'Mreža', grid, setGrid],
-            ['axes', 'Osi', axes, setAxes],
-            ['wire', 'Žičani prikaz', wireframe, setWireframe],
-            ['ortho', 'Ortografski', orthographic, setOrthographic],
-          ].map(([id, label, value, set]) => (
-            <label className="checkbox" key={String(id)}>
-              <input
-                type="checkbox"
-                checked={Boolean(value)}
-                onChange={(e) => (set as (b: boolean) => void)(e.target.checked)}
-              />
-              {String(label)}
-            </label>
-          ))}
-        </div>
+      <div className="tabs" role="group" aria-label="Način rada studija">
+        <button aria-pressed={tab === 'exercise'} onClick={() => setTab('exercise')}>
+          Vježba oblikovanja
+        </button>
+        <button aria-pressed={tab === 'viewer'} onClick={() => setTab('viewer')}>
+          Pregled modela
+        </button>
       </div>
-      <details className="model-info" open>
-        <summary>Informacije o modelu</summary>
-        <p className="mono">
-          {stats
-            ? `${stats.vertices.toLocaleString('hr-HR')} vrhova · ${stats.triangles.toLocaleString('hr-HR')} trokuta · ${stats.size
-                .toArray()
-                .map((n) => n.toFixed(3))
-                .join(' × ')} jedinica`
-            : 'Demonstracijska parametarska geometrija · povucite za rotaciju'}
-        </p>
-        <p className="muted">
-          Dimenzije su u jedinicama modela, ne nužno u milimetrima. GLTF/GLB mora imati ugrađene
-          resurse. OBJ materijali iz vanjskih MTL datoteka nisu učitani.
-        </p>
-      </details>
+      <div hidden={tab !== 'exercise'}>
+        <Exercise active={tab === 'exercise'} />
+      </div>
+      {tab === 'viewer' && (
+        <div>
+          <div ref={container} className="studio">
+            <div className="studio-toolbar">
+              <label className="button primary">
+                <Upload size={16} />
+                {busy ? 'Učitavanje…' : 'Otvori model'}
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept=".stl,.obj,.ply,.gltf,.glb"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void open(file);
+                  }}
+                />
+              </label>
+              <Button variant="ghost" onClick={() => setReset((v) => v + 1)}>
+                <RotateCcw size={16} />
+                Prilagodi prikaz
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label="Cijeli zaslon"
+                onClick={() => {
+                  const task = document.fullscreenElement
+                    ? document.exitFullscreen()
+                    : container.current?.requestFullscreen();
+                  task?.catch(() => setError('Preglednik ne podržava cijeli zaslon.'));
+                }}
+              >
+                <Maximize size={17} />
+              </Button>
+              <label className="color-control">
+                Boja
+                <input
+                  aria-label="Boja modela"
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                />
+              </label>
+            </div>
+            {error && (
+              <p role="alert" className="notice error">
+                {error}
+              </p>
+            )}
+            <div className="viewport">
+              <ErrorBoundary key={name}>
+                <Scene
+                  object={object}
+                  wireframe={wireframe}
+                  grid={grid}
+                  axes={axes}
+                  color={color}
+                  reset={reset}
+                  orthographic={orthographic}
+                />
+              </ErrorBoundary>
+              <span className="viewport-label mono">{name}</span>
+            </div>
+            <div className="studio-controls">
+              {[
+                ['grid', 'Mreža', grid, setGrid],
+                ['axes', 'Osi', axes, setAxes],
+                ['wire', 'Žičani prikaz', wireframe, setWireframe],
+                ['ortho', 'Ortografski', orthographic, setOrthographic],
+              ].map(([id, label, value, set]) => (
+                <label className="checkbox" key={String(id)}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(value)}
+                    onChange={(e) => (set as (b: boolean) => void)(e.target.checked)}
+                  />
+                  {String(label)}
+                </label>
+              ))}
+            </div>
+          </div>
+          <details className="model-info" open>
+            <summary>Informacije o modelu</summary>
+            <p className="mono">
+              {stats
+                ? `${stats.vertices.toLocaleString('hr-HR')} vrhova · ${stats.triangles.toLocaleString('hr-HR')} trokuta · ${stats.size
+                    .toArray()
+                    .map((n) => n.toFixed(3))
+                    .join(' × ')} jedinica`
+                : 'Demonstracijska parametarska geometrija · povucite za rotaciju'}
+            </p>
+            <p className="muted">
+              Dimenzije su u jedinicama modela, ne nužno u milimetrima. GLTF/GLB mora imati ugrađene
+              resurse. OBJ materijali iz vanjskih MTL datoteka nisu učitani.
+            </p>
+          </details>
+        </div>
+      )}
       {items.some((i) => i.kind === 'model') && (
         <section>
           <h2>Modeli kolegija</h2>
