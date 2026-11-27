@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+  function member(c) { return request.auth != null && request.auth.token.email_verified == true && profile().status == 'approved' && ((c in profile().courseIds && (profile().role == 'assistant' || firestore.get(/databases/(default)/documents/courses/$(c)).data.published == true)) || (profile().role == 'administrator' && request.auth.token.role == 'administrator')); }
+  function staff(c) { return member(c) && profile().role in ['administrator','assistant'] && request.auth.token.role == profile().role; }
+  function assignment(c,a) { return firestore.get(/databases/(default)/documents/courses/$(c)/content/$(a)).data; }
+  match /submissions/{courseId}/{uid}/{assignmentId}/{filename} {
+   allow read: if member(courseId) && (request.auth.uid == uid || staff(courseId));
+   allow create: if member(courseId) && request.auth.uid == uid && profile().role == 'student'
+    && assignment(courseId,assignmentId).kind == 'assignment' && assignment(courseId,assignmentId).published == true
+    && assignment(courseId,assignmentId).publishAt <= request.time.toMillis()
+    && (assignment(courseId,assignmentId).expiresAt == 0 || assignment(courseId,assignmentId).expiresAt > request.time.toMillis())
+    && (assignment(courseId,assignmentId).allowLate == true || request.time.toMillis() <= assignment(courseId,assignmentId).deadline)
+    && request.resource.size > 0 && request.resource.size <= assignment(courseId,assignmentId).maxFileMB * 1024 * 1024
+    && filename.matches('.*[.](pdf|png|jpg|zip|stl|obj|gltf|glb|ply|3mf|step|iges)')
+    && request.resource.contentType.matches('(application/.*|image/(png|jpeg)|model/.*|text/plain)');
+  }
+  match /materials/{courseId}/{filename} {
+   allow read: if member(courseId);
+   allow create: if staff(courseId) && request.resource.size <= 50*1024*1024 && filename.matches('.*[.](pdf|png|jpg|mp3|mp4|stl|obj|glb|ply|zip)');
+  }
+ }
+}

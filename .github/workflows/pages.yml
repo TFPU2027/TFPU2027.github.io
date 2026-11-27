@@ -1,0 +1,68 @@
+name: Validate and deploy Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:rules
+      - name: Configure public frontend values
+        shell: bash
+        env:
+          BASE_OVERRIDE: ${{ vars.VITE_BASE_PATH }}
+        run: |
+          cp .env.example .env.local
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [ -n "$BASE_OVERRIDE" ]; then
+            echo "VITE_BASE_PATH=$BASE_OVERRIDE" >> .env.local
+          elif [[ "$REPO_NAME" == *.github.io ]]; then
+            echo "VITE_BASE_PATH=/" >> .env.local
+          else
+            echo "VITE_BASE_PATH=/$REPO_NAME/" >> .env.local
+          fi
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          VITE_BASE_PATH: /
+      - run: npm run build
+        env:
+          VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
+          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

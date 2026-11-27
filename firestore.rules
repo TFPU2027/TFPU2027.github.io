@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed() { return request.auth != null; }
+  function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+  function approved() { return signed() && request.auth.token.email_verified == true && profile().status == 'approved'; }
+  function admin() { return approved() && profile().role == 'administrator' && request.auth.token.role == 'administrator'; }
+  function member(c) { return approved() && (admin() || (c in profile().courseIds && (profile().role == 'assistant' || get(/databases/$(database)/documents/courses/$(c)).data.published == true))); }
+  function staff(c) { return member(c) && (admin() || (profile().role == 'assistant' && request.auth.token.role == 'assistant')); }
+  function visible() { return resource.data.published == true && resource.data.publishAt <= request.time.toMillis() && (resource.data.expiresAt == 0 || resource.data.expiresAt > request.time.toMillis()); }
+  match /users/{uid} {
+   allow read: if signed() && (request.auth.uid == uid || admin());
+   allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','notifications','firstName','lastName'])
+    && request.resource.data.theme in ['light','dark','system'] && request.resource.data.notifications is bool
+    && request.resource.data.firstName is string && request.resource.data.firstName.size() > 0 && request.resource.data.firstName.size() <= 80
+    && request.resource.data.lastName is string && request.resource.data.lastName.size() > 0 && request.resource.data.lastName.size() <= 80;
+   match /notifications/{id} { allow read: if signed() && request.auth.uid == uid; allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool; }
+   match /devices/{id} { allow read,delete: if signed() && request.auth.uid == uid; allow create,update: if approved() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['token']) && request.resource.data.token is string && request.resource.data.token.size() < 4096; }
+  }
+  match /courses/{courseId} {
+   allow read: if member(courseId);
+   match /content/{id} { allow read: if staff(courseId) || (member(courseId) && visible()); }
+   match /progress/{uid}/items/{itemId} {
+    allow read: if member(courseId) && request.auth.uid == uid;
+    allow create,update: if member(courseId) && request.auth.uid == uid && request.resource.data.keys().hasOnly(['completed','openedAt']) && request.resource.data.completed is bool && request.resource.data.openedAt == request.time;
+   }
+   match /submissions/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid); }
+   match /grades/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid && resource.data.published == true); }
+   match /attendance/{id} { allow read: if staff(courseId) || (member(courseId) && resource.data.ownerId == request.auth.uid); }
+   match /roster/{id} { allow read: if admin(); }
+  }
+  match /auditLogs/{id} { allow read: if admin(); }
+  match /importJobs/{id} { allow read: if admin(); }
+ }
+}

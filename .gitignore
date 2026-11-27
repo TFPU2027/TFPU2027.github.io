@@ -1,0 +1,17 @@
+reference/MerlinLight-01.html
+
+node_modules/
+dist/
+functions/lib/
+.env*
+!.env.example
+!.env.emulator.example
+.firebase/
+*-debug.log*
+*service-account*.json
+*serviceAccount*.json
+data/
+playwright-report/
+test-results/
+.auth/
+
