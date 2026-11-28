@@ -58,7 +58,7 @@ Izvorni kolegij nije dio javnog bundlea. Lokalni uvoz opisan je u `docs/migratio
 
 ## Uređivanje i instalacija aplikacije
 
-Administrator otvara olovku u zaglavlju za naziv/opis predmeta, nastavnike, termine konzultacija, ishode i Google Disk mape. Gumb **Uredi sadržaj** na materijalu, poglavlju, obavijestima, zadacima ili kalendaru vodi na odgovarajući editor. Izmjena materijala uključuje naslov, tekst i poveznicu na datoteku. Datoteke ostaju na Google Disku; zamjenu i dopuštenja dijeljenja uređujete tamo.
+Administrator otvara **Podaci predmeta** u administratorskom izborniku za naziv/opis predmeta, nastavnike, termine konzultacija, ishode i Google Disk mape. Gumb **Uredi sadržaj** na materijalu, poglavlju, obavijestima, zadacima ili kalendaru vodi na odgovarajući editor. Izmjena materijala uključuje naslov, tekst i poveznicu na datoteku. Datoteke ostaju na Google Disku; zamjenu i dopuštenja dijeljenja uređujete tamo.
 
 Spremljeni podaci su zajednički u Firestoreu. Korisnici vide spremljene promjene nakon osvježavanja stranice. Nacrti ostaju dostupni osoblju; studenti vide samo objavljen sadržaj unutar postojećeg vremena objave. Firestore indeksi, Security Rules i zaštita administratorskih računa nisu promijenjeni.
 

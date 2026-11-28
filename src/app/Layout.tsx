@@ -8,7 +8,6 @@ import {
   PanelLeftOpen,
   Sun,
   Moon,
-  Pencil,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { useTheme } from './ThemeProvider';
@@ -87,17 +86,6 @@ export default function Layout() {
             <Link to="/">{courseTitle}</Link>
           </h1>
           <div className="topbar-actions">
-            {profile?.role === 'administrator' && (
-              <Button asChild variant="ghost" className="theme-toggle">
-                <Link
-                  to="/admin/courses"
-                  aria-label="Uredi podatke predmeta"
-                  title="Uredi podatke predmeta"
-                >
-                  <Pencil size={18} />
-                </Link>
-              </Button>
-            )}
             <Button
               variant="ghost"
               className="theme-toggle"

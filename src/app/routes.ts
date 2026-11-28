@@ -38,7 +38,7 @@ export const staffLinks = [
 ];
 export const adminLinks = [
   { path: '/admin/users', label: 'Korisnici i odobrenja', icon: Users },
-  { path: '/admin/courses', label: 'Kolegiji', icon: Library },
+  { path: '/admin/courses', label: 'Podaci predmeta', icon: Library },
   { path: '/admin/import', label: 'Uvoz studenata', icon: Upload },
   { path: '/admin/audit', label: 'Dnevnik aktivnosti', icon: ScrollText },
 ];

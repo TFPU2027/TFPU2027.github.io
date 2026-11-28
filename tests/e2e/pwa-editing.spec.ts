@@ -42,7 +42,7 @@ test('admin text and Drive changes appear for students after refresh', async ({ 
   }
   await login(admin, 'admin@example.test');
   await login(student, 'student@example.test');
-  await admin.getByRole('link', { name: 'Uredi podatke predmeta', exact: true }).click();
+  await admin.getByRole('link', { name: 'Podaci predmeta', exact: true }).click();
   await admin.locator('button.list-row').first().click();
   const title = `Predmet – izmjena ${Date.now()}`;
   await admin.getByLabel('Naziv', { exact: true }).fill(title);
