@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   DndContext,
   KeyboardSensor,
@@ -80,9 +81,15 @@ const localDate = (value: number | string) =>
   value ? formatInTimeZone(new Date(value), 'Europe/Zagreb', "yyyy-MM-dd'T'HH:mm") : '';
 export default function ContentEditor() {
   const { course, items, reload } = useCourse();
-  const [kind, setKind] = useState<ContentInput['kind']>('chapter'),
-    [edit, setEdit] = useState<Content | null>(null),
-    [open, setOpen] = useState(false),
+  const [params] = useSearchParams();
+  const requested = items.find((item) => item.id === params.get('edit'));
+  const requestedKind = params.get('kind') || 'chapter';
+  const [kind, setKind] = useState<ContentInput['kind']>(
+      requested?.kind ||
+        (requestedKind in kinds ? (requestedKind as ContentInput['kind']) : 'chapter'),
+    ),
+    [edit, setEdit] = useState<Content | null>(requested || null),
+    [open, setOpen] = useState(!!requested),
     [validation, setValidation] = useState('');
   const action = useAction();
   const shown = items.filter((i) => i.kind === kind);
@@ -253,7 +260,7 @@ export default function ContentEditor() {
           )}
           {kind !== 'chapter' && (
             <label>
-              Vanjska HTTPS poveznica
+              Datoteka / Google Disk poveznica
               <input name="url" type="url" defaultValue={edit?.url} />
             </label>
           )}

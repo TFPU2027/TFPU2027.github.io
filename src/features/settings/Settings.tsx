@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useTheme } from '../../app/ThemeProvider';
 import { useAuth } from '../../app/AuthProvider';
@@ -7,23 +6,10 @@ import { PageHeading } from '../../components/PageHeading';
 import { Button } from '../../components/ui/button';
 import { useAction } from '../../hooks/useAction';
 import { ActionStatus } from '../../components/ActionStatus';
-interface InstallEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: string }>;
-}
 export default function Settings() {
   const { theme, setTheme } = useTheme();
   const { profile, logout } = useAuth();
   const action = useAction();
-  const [install, setInstall] = useState<InstallEvent | null>(null);
-  useEffect(() => {
-    const listener = (e: Event) => {
-      e.preventDefault();
-      setInstall(e as InstallEvent);
-    };
-    window.addEventListener('beforeinstallprompt', listener);
-    return () => window.removeEventListener('beforeinstallprompt', listener);
-  }, []);
   return (
     <>
       <PageHeading title="Postavke" subtitle="Prilagodite prostor načinu na koji učite." />
@@ -48,26 +34,14 @@ export default function Settings() {
       <section className="setting-row">
         <div>
           <h2>Instalirajte aplikaciju</h2>
-          <p>
-            {install
-              ? 'Dodajte kolegij na svoj uređaj.'
-              : 'U izborniku preglednika odaberite Instaliraj aplikaciju. Na iOS-u: Dijeli → Dodaj na početni zaslon.'}
-          </p>
+          <p>Dodaj prečac na početni zaslon uređaja.</p>
         </div>
-        {install && (
-          <Button
-            variant="outline"
-            onClick={() =>
-              void action.run(async () => {
-                await install.prompt();
-                await install.userChoice;
-                setInstall(null);
-              }, '')
-            }
-          >
-            Instaliraj
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          onClick={() => window.dispatchEvent(new Event('pwa-install-request'))}
+        >
+          Upute za instalaciju
+        </Button>
       </section>
       <section className="setting-row">
         <div>

@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../app/AuthProvider';
-import { coursesFor, contentFor } from '../services/api';
+import { contentFor } from '../services/api';
 import type { Content, Course } from '../lib/domain';
+import { useCourseList } from './useCourseList';
 import { isVisible } from '../lib/domain';
 import { Loading, ErrorNotice, Empty } from '../components/Feedback';
 import { errorMessage } from '../lib/errors';
@@ -19,14 +20,11 @@ export function CourseProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
   const [selected, setCourseId] = useState('');
   const staff = profile?.role !== 'student';
-  const courses = useQuery({
-    queryKey: ['courses', profile?.id, profile?.courseIds, profile?.role],
-    queryFn: () => coursesFor(profile!),
-    enabled: !!profile,
-  });
+  const courses = useCourseList();
+
   const course = courses.data?.find((c) => c.id === selected) || courses.data?.[0];
   const content = useQuery({
-    queryKey: ['content', course?.id, staff],
+    queryKey: ['content', course?.id, staff, profile?.id],
     queryFn: () => contentFor(course!.id),
     enabled: !!course,
     refetchInterval: 60000,

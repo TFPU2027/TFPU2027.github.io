@@ -55,3 +55,11 @@ TEST_EMULATORS=1 npm run test:e2e
 PowerShell varijable postavljajte kao `$env:NAZIV='vrijednost'`. Emulator koristi samo Auth i Firestore. Testni računi: `admin@example.test`, `assistant@example.test`, `student@example.test`, `pending@example.test`, `suspended@example.test`; lozinka `EmulatorOnly!2026`. `legacy@example.test` ima samo Auth račun radi provjere oporavka profila.
 
 Izvorni kolegij nije dio javnog bundlea. Lokalni uvoz opisan je u `docs/migration.md`. Service account ključevi ne idu na GitHub.
+
+## Uređivanje i instalacija aplikacije
+
+Administrator otvara olovku u zaglavlju za naziv/opis predmeta, nastavnike, termine konzultacija, ishode i Google Disk mape. Gumb **Uredi sadržaj** na materijalu, poglavlju, obavijestima, zadacima ili kalendaru vodi na odgovarajući editor. Izmjena materijala uključuje naslov, tekst i poveznicu na datoteku. Datoteke ostaju na Google Disku; zamjenu i dopuštenja dijeljenja uređujete tamo.
+
+Spremljeni podaci su zajednički u Firestoreu. Korisnici vide spremljene promjene nakon osvježavanja stranice. Nacrti ostaju dostupni osoblju; studenti vide samo objavljen sadržaj unutar postojećeg vremena objave. Firestore indeksi, Security Rules i zaštita administratorskih računa nisu promijenjeni.
+
+Mali gumb **Instaliraj aplikaciju** nalazi se dolje desno. Otvara izvorni dijalog kada ga preglednik podržava, inače kratke upute. U instaliranom standalone prikazu se ne prikazuje. Ikone TFPU uključuju zaobljenu standardnu ikonu, zasebnu maskable ikonu i Apple touch ikonu.

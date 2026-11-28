@@ -61,6 +61,22 @@ export default function Materials() {
           item?.body || chapter?.body || 'Od temelja do naprednih metoda. Učite vlastitim ritmom.'
         }
       />
+      {!chapterId && (
+        <nav className="course-edit-actions drive-folders" aria-label="Mape materijala">
+          {[
+            [course.mainDriveUrl, 'Google Disk'],
+            [course.predavanjaDriveUrl, 'Predavanja'],
+            [course.vjezbeDriveUrl, 'Vježbe'],
+            [course.podcastDriveUrl, 'Podcast'],
+          ]
+            .filter(([url]) => url)
+            .map(([url, label]) => (
+              <a className="text-link" key={label} href={url} target="_blank" rel="noreferrer">
+                {label} ↗
+              </a>
+            ))}
+        </nav>
+      )}
       {item ? (
         <article className="reading-pane">
           {item.body && <p className="prose">{item.body}</p>}

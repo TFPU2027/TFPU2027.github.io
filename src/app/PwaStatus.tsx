@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import InstallApp from './InstallApp';
 import { Button } from '../components/ui/button';
 export default function PwaStatus() {
   const [online, setOnline] = useState(navigator.onLine);
@@ -18,6 +19,7 @@ export default function PwaStatus() {
   }, []);
   return (
     <>
+      <InstallApp />
       {!online && (
         <div role="status" className="offline-banner">
           Izvanmrežni način · promjene i privatni podaci zahtijevaju vezu.

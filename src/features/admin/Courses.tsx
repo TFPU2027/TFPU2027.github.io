@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { courseSchema, type Course } from '../../lib/domain';
 import { pageRows, call } from '../../services/api';
 import { PageHeading } from '../../components/PageHeading';
@@ -35,12 +35,13 @@ export default function Courses() {
     [open, setOpen] = useState(false),
     [error, setError] = useState('');
   const action = useAction();
+  const cache = useQueryClient();
   if (data.isLoading) return <Loading />;
   if (data.error) return <ErrorNotice message={errorMessage(data.error)} />;
   return (
     <>
       <PageHeading
-        title="Kolegiji"
+        title="Podaci predmeta"
         action={
           <Button
             onClick={() => {
@@ -52,6 +53,10 @@ export default function Courses() {
           </Button>
         }
       />
+      <p className="muted">
+        Odaberi predmet za uređivanje naziva, opisa, ishoda, nastavnika i poveznica na Google Disk.
+        Objavljene promjene vide svi odobreni korisnici predmeta.
+      </p>
       {data.data?.map((c) => (
         <button
           key={c.id}
@@ -92,6 +97,7 @@ export default function Courses() {
                 course: parsed.data,
               });
               await data.refetch();
+              await cache.invalidateQueries({ queryKey: ['courses'] });
               setOpen(false);
             });
           }}

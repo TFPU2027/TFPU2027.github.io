@@ -8,9 +8,11 @@ import {
   PanelLeftOpen,
   Sun,
   Moon,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { useTheme } from './ThemeProvider';
+import { useCourseList } from '../hooks/useCourseList';
 import { appName } from '../config/firebase';
 import { primary, secondary, staffLinks, adminLinks } from './routes';
 import { Modal } from '../components/ui/dialog';
@@ -19,6 +21,9 @@ import { useAction } from '../hooks/useAction';
 import { ActionStatus } from '../components/ActionStatus';
 export default function Layout() {
   const { profile, logout } = useAuth();
+  const courses = useCourseList();
+  const courseTitle =
+    courses.data?.find((c) => c.id === 'p3dm-2026')?.title || courses.data?.[0]?.title || appName;
   const [more, setMore] = useState(false),
     [collapsed, setCollapsed] = useState(false);
   const { setTheme } = useTheme();
@@ -79,9 +84,20 @@ export default function Layout() {
       <div className="workspace">
         <header className="topbar">
           <h1 className="topbar-title">
-            <Link to="/">{appName}</Link>
+            <Link to="/">{courseTitle}</Link>
           </h1>
           <div className="topbar-actions">
+            {profile?.role === 'administrator' && (
+              <Button asChild variant="ghost" className="theme-toggle">
+                <Link
+                  to="/admin/courses"
+                  aria-label="Uredi podatke predmeta"
+                  title="Uredi podatke predmeta"
+                >
+                  <Pencil size={18} />
+                </Link>
+              </Button>
+            )}
             <Button
               variant="ghost"
               className="theme-toggle"

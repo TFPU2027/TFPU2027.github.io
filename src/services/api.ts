@@ -23,17 +23,18 @@ export async function getProfile(uid: string) {
   const d = await getDoc(doc(db, 'users', uid));
   return d.exists() ? ({ ...d.data(), id: d.id } as Profile) : null;
 }
+function courseQuery(p: Pick<Profile, 'role' | 'courseIds'>) {
+  return p.role === 'administrator'
+    ? query(collection(db, 'courses'), limit(50))
+    : query(
+        collection(db, 'courses'),
+        where(documentId(), 'in', p.courseIds),
+        ...(p.role === 'student' ? [where('published', '==', true)] : []),
+      );
+}
 export async function coursesFor(p: Profile) {
   if (p.role !== 'administrator' && !p.courseIds.length) return [];
-  const q =
-    p.role === 'administrator'
-      ? query(collection(db, 'courses'), limit(50))
-      : query(
-          collection(db, 'courses'),
-          where(documentId(), 'in', p.courseIds),
-          ...(p.role === 'student' ? [where('published', '==', true)] : []),
-        );
-  return (await getDocs(q)).docs.map((d) => ({ ...d.data(), id: d.id }) as Course);
+  return (await getDocs(courseQuery(p))).docs.map((d) => ({ ...d.data(), id: d.id }) as Course);
 }
 export async function contentFor(courseId: string) {
   return (await call<Content[]>('listContent', { courseId })).sort((a, b) => a.order - b.order);
